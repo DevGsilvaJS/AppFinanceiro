@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.403 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY MeuFinanceiro.sln ./
@@ -13,7 +13,7 @@ RUN dotnet restore src/MeuFinanceiro.API/MeuFinanceiro.API.csproj
 COPY src/ ./src/
 RUN dotnet publish src/MeuFinanceiro.API/MeuFinanceiro.API.csproj -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.403 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080
