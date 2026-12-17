@@ -1,0 +1,38 @@
+databases:
+  - name: meufinanceiro-db
+    databaseName: meufinanceiro
+    user: meufinanceiro
+    plan: free
+
+services:
+  - type: web
+    name: meufinanceiro-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://0.0.0.0:$PORT
+      - key: Database__ApplyMigrationsOnStartup
+        value: "true"
+      - key: Database__SeedDemoData
+        value: "false"
+      - key: Auth__Issuer
+        value: MeuFinanceiro
+      - key: Auth__Audience
+        value: MeuFinanceiro.Mobile
+      - key: Auth__AccessTokenMinutes
+        value: "60"
+      - key: Auth__SigningKey
+        sync: false
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: meufinanceiro-db
+          property: connectionString
+      - key: DATABASE_URL
+        fromDatabase:
+          name: meufinanceiro-db
+          property: connectionString

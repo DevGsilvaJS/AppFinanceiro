@@ -1,0 +1,16 @@
+**/.git
+**/.vs
+**/.idea
+**/bin
+**/obj
+**/node_modules
+mobile/.expo
+mobile/dist
+**/*.md
+!README.md
+tests/
+**/TestResults
+**/*.user
+.env
+.env.*
+**/.env
