@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "MeuFinanceiro",
+    "slug": "meufinanceiro",
+    "scheme": "meufinanceiro",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.devgsilva.meufinanceiro",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#143D32",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9d0355c3-3c42-4e0e-9003-bf744f070ed5"
+      }
+    },
+    "owner": "devgsilva"
+  }
+}
