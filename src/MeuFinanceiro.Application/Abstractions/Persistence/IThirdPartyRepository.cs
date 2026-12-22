@@ -23,6 +23,11 @@ public interface IThirdPartyRepository
         int pageSize,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ThirdParty>> ListByIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken);
+
     Task SaveAsync(CancellationToken cancellationToken);
 
     Task DeleteAsync(ThirdParty party, CancellationToken cancellationToken);

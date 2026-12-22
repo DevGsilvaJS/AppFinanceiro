@@ -25,8 +25,10 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICreditCardRepository, CreditCardRepository>();
         services.AddScoped<IThirdPartyRepository, ThirdPartyRepository>();
+        services.AddScoped<IThirdPartyReceivableRepository, ThirdPartyReceivableRepository>();
         services.AddScoped<IFamilyMemberRepository, FamilyMemberRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IRecurringEntryRepository, RecurringEntryRepository>();
         services.AddScoped<IDatabaseHealthCheck, DatabaseHealthCheck>();
         return services;
     }

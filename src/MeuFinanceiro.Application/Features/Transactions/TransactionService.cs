@@ -4,7 +4,10 @@ using MeuFinanceiro.Application.Abstractions.Persistence;
 using MeuFinanceiro.Application.Common;
 using MeuFinanceiro.Application.Common.Exceptions;
 using MeuFinanceiro.Application.Common.Models;
+using MeuFinanceiro.Application.Features.RecurringEntries;
+using MeuFinanceiro.Domain.Common;
 using MeuFinanceiro.Domain.Entities;
+using MeuFinanceiro.Domain.Enums;
 
 namespace MeuFinanceiro.Application.Features.Transactions;
 
@@ -14,8 +17,10 @@ public sealed class TransactionService(
     ICategoryRepository categories,
     ICreditCardRepository cards,
     IThirdPartyRepository parties,
+    IThirdPartyReceivableRepository receivables,
     IUserRepository users,
     ICurrentUser currentUser,
+    RecurringEntryService recurringEntries,
     IValidator<CreateTransactionRequest> createValidator,
     IValidator<ListTransactionsQuery> listValidator)
 {
@@ -33,6 +38,9 @@ public sealed class TransactionService(
         var account = await accounts.GetByIdAsync(request.AccountId!.Value, userId, cancellationToken)
             ?? throw new NotFoundException("Conta não encontrada.");
 
+        if (request.IsFixed && request.Type == EntryType.Income && account.Type != AccountType.Checking)
+            throw new DomainException("Receita fixa deve entrar em uma conta corrente.");
+
         var category = await categories.GetByIdAsync(request.CategoryId, userId, cancellationToken)
             ?? throw new NotFoundException("Categoria não encontrada.");
 
@@ -48,6 +56,13 @@ public sealed class TransactionService(
             author.Id);
 
         await transactions.AddAsync(transaction, cancellationToken);
+
+        if (request.IsFixed)
+        {
+            var postingDay = request.PostingDay ?? UtcDateTime.Normalize(request.Date).Day;
+            await recurringEntries.RegisterPostedAsync(transaction, postingDay, cancellationToken);
+        }
+
         return TransactionMappings.ToResponse(transaction, author.Name);
     }
 
@@ -56,6 +71,7 @@ public sealed class TransactionService(
         CancellationToken cancellationToken)
     {
         await listValidator.ValidateAndThrowAsync(query, cancellationToken);
+        await recurringEntries.EnsureCurrentAsync(cancellationToken);
 
         var userId = await TenantGuard.RequireAsync(currentUser, users, cancellationToken);
         var page = await transactions.ListByUserAsync(userId, query.Page, query.PageSize, cancellationToken);
@@ -120,6 +136,15 @@ public sealed class TransactionService(
             party);
 
         await transactions.AddRangeAsync(installments, cancellationToken);
+
+        if (party is not null)
+        {
+            var receivableItems = installments
+                .Select(installment => ThirdPartyReceivable.Create(installment, party))
+                .ToArray();
+            await receivables.AddRangeAsync(receivableItems, cancellationToken);
+        }
+
         return TransactionMappings.ToResponse(installments[0], author.Name);
     }
 }

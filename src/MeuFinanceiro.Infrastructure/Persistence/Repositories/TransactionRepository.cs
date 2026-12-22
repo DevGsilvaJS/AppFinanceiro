@@ -70,4 +70,33 @@ internal sealed class TransactionRepository(MeuFinanceiroDbContext context) : IT
 
         return new PagedResult<Transaction>(items, page, pageSize, total);
     }
+
+    public async Task<IReadOnlyList<Transaction>> ListByCreditCardMonthAsync(
+        Guid creditCardId,
+        Guid userId,
+        int year,
+        int month,
+        CancellationToken cancellationToken)
+    {
+        var start = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var end = start.AddMonths(1);
+
+        return await context.Transactions
+            .AsNoTracking()
+            .Where(transaction =>
+                transaction.CreditCardId == creditCardId
+                && transaction.UserId == userId
+                && transaction.Status != TransactionStatus.Cancelled
+                && transaction.Date >= start
+                && transaction.Date < end)
+            .OrderBy(transaction => transaction.Date)
+            .ThenBy(transaction => transaction.Description)
+            .ThenBy(transaction => transaction.InstallmentNumber)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<Transaction?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        context.Transactions.FirstOrDefaultAsync(
+            transaction => transaction.Id == id && transaction.UserId == userId,
+            cancellationToken);
 }

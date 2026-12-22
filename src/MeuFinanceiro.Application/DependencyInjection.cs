@@ -5,7 +5,9 @@ using MeuFinanceiro.Application.Features.Auth;
 using MeuFinanceiro.Application.Features.Categories;
 using MeuFinanceiro.Application.Features.CreditCards;
 using MeuFinanceiro.Application.Features.FamilyMembers;
+using MeuFinanceiro.Application.Features.RecurringEntries;
 using MeuFinanceiro.Application.Features.ThirdParties;
+using MeuFinanceiro.Application.Features.ThirdPartyReceivables;
 using MeuFinanceiro.Application.Features.Transactions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,9 +23,12 @@ public static class DependencyInjection
         services.AddScoped<AccountService>();
         services.AddScoped<CategoryService>();
         services.AddScoped<CreditCardService>();
+        services.AddScoped<CreditCardStatementService>();
         services.AddScoped<ThirdPartyService>();
+        services.AddScoped<ThirdPartyReceivableService>();
         services.AddScoped<FamilyMemberService>();
         services.AddScoped<TransactionService>();
+        services.AddScoped<RecurringEntryService>();
         return services;
     }
 }

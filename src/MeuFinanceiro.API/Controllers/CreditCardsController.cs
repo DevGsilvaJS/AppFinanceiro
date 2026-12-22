@@ -11,7 +11,9 @@ namespace MeuFinanceiro.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/credit-cards")]
-public sealed class CreditCardsController(CreditCardService cards) : ControllerBase
+public sealed class CreditCardsController(
+    CreditCardService cards,
+    CreditCardStatementService statements) : ControllerBase
 {
     /// <summary>
     /// Lista os cartões do cliente autenticado.
@@ -41,5 +43,25 @@ public sealed class CreditCardsController(CreditCardService cards) : ControllerB
     {
         var card = await cards.CreateAsync(request, cancellationToken);
         return Created($"/api/credit-cards/{card.Id}", card);
+    }
+
+    /// <summary>
+    /// Demonstrativo do cartão com despesas pessoais e de terceiros.
+    /// </summary>
+    [HttpGet("{id:guid}/statement")]
+    [ProducesResponseType(typeof(CreditCardStatementResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CreditCardStatementResponse>> Statement(
+        Guid id,
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken cancellationToken = default)
+    {
+        var today = DateTime.UtcNow;
+        var statement = await statements.GetAsync(
+            id,
+            new GetCreditCardStatementQuery(year == 0 ? today.Year : year, month == 0 ? today.Month : month),
+            cancellationToken);
+        return Ok(statement);
     }
 }

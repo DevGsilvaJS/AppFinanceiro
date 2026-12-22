@@ -20,4 +20,13 @@ public interface ITransactionRepository
         int page,
         int pageSize,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Transaction>> ListByCreditCardMonthAsync(
+        Guid creditCardId,
+        Guid userId,
+        int year,
+        int month,
+        CancellationToken cancellationToken);
+
+    Task<Transaction?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken);
 }

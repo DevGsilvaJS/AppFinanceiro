@@ -4,13 +4,16 @@ using MeuFinanceiro.Application.Abstractions.Persistence;
 using MeuFinanceiro.Application.Common;
 using MeuFinanceiro.Application.Common.Exceptions;
 using MeuFinanceiro.Application.Common.Models;
+using MeuFinanceiro.Domain.Common;
 using MeuFinanceiro.Domain.Entities;
+using MeuFinanceiro.Domain.Enums;
 
 namespace MeuFinanceiro.Application.Features.ThirdParties;
 
 public sealed class ThirdPartyService(
     IThirdPartyRepository parties,
     ITransactionRepository transactions,
+    IAccountRepository accounts,
     IUserRepository users,
     ICurrentUser currentUser,
     IValidator<CreateThirdPartyRequest> createValidator,
@@ -23,7 +26,8 @@ public sealed class ThirdPartyService(
     {
         await createValidator.ValidateAndThrowAsync(request, cancellationToken);
         var userId = await TenantGuard.RequireAsync(currentUser, users, cancellationToken);
-        var party = ThirdParty.Create(userId, request.Name);
+        await EnsureDefaultAccountAsync(userId, request.DefaultReceivingAccountId, cancellationToken);
+        var party = ThirdParty.Create(userId, request.Name, request.DefaultReceivingAccountId);
         await EnsureUniqueNameAsync(userId, party.NameKey, null, cancellationToken);
         await parties.AddAsync(party, cancellationToken);
         return ThirdPartyMappings.ToResponse(party);
@@ -39,7 +43,8 @@ public sealed class ThirdPartyService(
         var party = await parties.GetTrackedByIdAsync(id, userId, cancellationToken)
             ?? throw new NotFoundException("Terceiro não encontrado.");
 
-        party.Rename(request.Name);
+        await EnsureDefaultAccountAsync(userId, request.DefaultReceivingAccountId, cancellationToken);
+        party.UpdateProfile(request.Name, request.DefaultReceivingAccountId);
         await EnsureUniqueNameAsync(userId, party.NameKey, party.Id, cancellationToken);
         await parties.SaveAsync(cancellationToken);
         return ThirdPartyMappings.ToResponse(party);
@@ -77,6 +82,24 @@ public sealed class ThirdPartyService(
             throw new ConflictException("Este terceiro tem despesas vinculadas e não pode ser excluído.");
 
         await parties.DeleteAsync(party, cancellationToken);
+    }
+
+    private async Task EnsureDefaultAccountAsync(
+        Guid userId,
+        Guid? accountId,
+        CancellationToken cancellationToken)
+    {
+        if (accountId is not Guid id || id == Guid.Empty)
+            return;
+
+        var account = await accounts.GetByIdAsync(id, userId, cancellationToken)
+            ?? throw new NotFoundException("Conta padrão de recebimento não encontrada.");
+
+        if (account.Type != AccountType.Checking)
+            throw new DomainException("A conta padrão de recebimento deve ser corrente.");
+
+        if (!account.IsActive)
+            throw new DomainException("A conta padrão informada está inativa.");
     }
 
     private async Task EnsureUniqueNameAsync(

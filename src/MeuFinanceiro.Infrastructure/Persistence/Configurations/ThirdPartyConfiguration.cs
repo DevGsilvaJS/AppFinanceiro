@@ -16,6 +16,12 @@ internal sealed class ThirdPartyConfiguration : IEntityTypeConfiguration<ThirdPa
         builder.Property(party => party.NameKey).IsRequired().HasMaxLength(ThirdParty.NameMaxLength);
         builder.Property(party => party.CreatedAt).IsRequired();
         builder.Property(party => party.UpdatedAt).IsRequired();
+        builder.Property(party => party.DefaultReceivingAccountId);
+
+        builder.HasOne<Account>()
+            .WithMany()
+            .HasForeignKey(party => party.DefaultReceivingAccountId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne<User>()
             .WithMany()

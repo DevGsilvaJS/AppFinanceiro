@@ -19,6 +19,14 @@ public sealed class MeuFinanceiroDbContext(DbContextOptions<MeuFinanceiroDbConte
 
     public DbSet<FamilyMember> FamilyMembers => Set<FamilyMember>();
 
+    public DbSet<RecurringEntry> RecurringEntries => Set<RecurringEntry>();
+
+    public DbSet<RecurringOccurrence> RecurringOccurrences => Set<RecurringOccurrence>();
+
+    public DbSet<ThirdPartyReceivable> ThirdPartyReceivables => Set<ThirdPartyReceivable>();
+
+    public DbSet<ThirdPartyReceivablePayment> ThirdPartyReceivablePayments => Set<ThirdPartyReceivablePayment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MeuFinanceiroDbContext).Assembly);

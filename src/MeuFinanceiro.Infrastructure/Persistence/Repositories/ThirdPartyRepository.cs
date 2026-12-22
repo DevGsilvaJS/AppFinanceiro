@@ -57,6 +57,20 @@ internal sealed class ThirdPartyRepository(MeuFinanceiroDbContext context) : ITh
         return new PagedResult<ThirdParty>(items, page, pageSize, total);
     }
 
+    public async Task<IReadOnlyList<ThirdParty>> ListByIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return Array.Empty<ThirdParty>();
+
+        return await context.ThirdParties
+            .AsNoTracking()
+            .Where(party => party.UserId == userId && ids.Contains(party.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task SaveAsync(CancellationToken cancellationToken) =>
         DbSave.SaveAsync(context, cancellationToken, "Já existe um terceiro com esse nome.");
 

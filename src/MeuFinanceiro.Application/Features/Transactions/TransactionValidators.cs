@@ -76,6 +76,16 @@ public sealed class CreateTransactionRequestValidator : AbstractValidator<Create
             .MaximumLength(Transaction.NotesMaxLength)
             .WithMessage($"Observações devem ter no máximo {Transaction.NotesMaxLength} caracteres.")
             .When(request => request.Notes is not null);
+
+        RuleFor(request => request.CreditCardId)
+            .Empty()
+            .When(request => request.IsFixed)
+            .WithMessage("Lançamento fixo usa uma conta, não o cartão.");
+
+        RuleFor(request => request.PostingDay)
+            .InclusiveBetween(PostingCalendar.MinDay, PostingCalendar.MaxDay)
+            .When(request => request.IsFixed && request.PostingDay is not null)
+            .WithMessage("O dia de lançamento deve estar entre 1 e 31.");
     }
 }
 

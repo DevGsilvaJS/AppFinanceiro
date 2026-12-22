@@ -14,7 +14,9 @@ public sealed record CreateTransactionRequest(
     string? Notes,
     Guid? CreditCardId = null,
     int Installments = 1,
-    Guid? ThirdPartyId = null);
+    Guid? ThirdPartyId = null,
+    bool IsFixed = false,
+    int? PostingDay = null);
 
 public sealed record ListTransactionsQuery(int Page = 1, int PageSize = 20);
 

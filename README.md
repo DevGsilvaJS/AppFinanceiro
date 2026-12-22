@@ -94,8 +94,9 @@ Variáveis importantes no Render:
 | `Auth__SigningKey` | Assinatura do JWT (obrigatória, mín. 32 caracteres) |
 | `Database__ApplyMigrationsOnStartup` | `true` no blueprint para criar/atualizar tabelas |
 | `ASPNETCORE_URLS` | `http://0.0.0.0:$PORT` (porta dinâmica do Render) |
+| `Cors__AllowedOrigins__0` | Para testar o **Expo Web** (`npm run web`) contra a API na nuvem: `http://localhost:8081` (e `127.0.0.1:8081` se necessário) |
 
-O aplicativo mobile não é publicado no Render; apenas a API e o banco ficam lá.
+O aplicativo mobile não é publicado no Render; apenas a API e o banco ficam lá. O **Expo Go** no celular não usa CORS; o erro de CORS só aparece no navegador (`localhost:8081`).
 
 ## Testes
 

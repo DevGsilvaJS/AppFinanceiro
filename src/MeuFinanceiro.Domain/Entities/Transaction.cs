@@ -199,6 +199,15 @@ public sealed class Transaction
         }).ToArray();
     }
 
+    public void Cancel()
+    {
+        if (Status == TransactionStatus.Cancelled)
+            return;
+
+        Status = TransactionStatus.Cancelled;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     private static void EnsureAuthor(Guid createdByUserId)
     {
         if (createdByUserId == Guid.Empty)

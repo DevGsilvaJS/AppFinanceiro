@@ -22,7 +22,9 @@ public sealed class ThirdParty
 
     public DateTime UpdatedAt { get; private set; }
 
-    public static ThirdParty Create(Guid userId, string name)
+    public Guid? DefaultReceivingAccountId { get; private set; }
+
+    public static ThirdParty Create(Guid userId, string name, Guid? defaultReceivingAccountId = null)
     {
         if (userId == Guid.Empty)
             throw new DomainException("Usuário é obrigatório.");
@@ -36,6 +38,7 @@ public sealed class ThirdParty
             UpdatedAt = now
         };
         party.ApplyName(name);
+        party.SetDefaultReceivingAccount(defaultReceivingAccountId);
         return party;
     }
 
@@ -43,6 +46,21 @@ public sealed class ThirdParty
     {
         ApplyName(name);
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetDefaultReceivingAccount(Guid? accountId)
+    {
+        if (accountId is Guid id && id == Guid.Empty)
+            throw new DomainException("Conta padrão inválida.");
+
+        DefaultReceivingAccountId = accountId;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void UpdateProfile(string name, Guid? defaultReceivingAccountId)
+    {
+        ApplyName(name);
+        SetDefaultReceivingAccount(defaultReceivingAccountId);
     }
 
     private void ApplyName(string name)

@@ -182,6 +182,132 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.RecurringEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("PostingDay")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartsOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RecurringEntries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringEntries_Account", "(\"Type\" = 'Expense' AND \"AccountId\" IS NOT NULL)\r\nOR (\"Type\" = 'Income' AND \"AccountId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RecurringEntries_Amount_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_RecurringEntries_PostingDay", "\"PostingDay\" BETWEEN 1 AND 31");
+                        });
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RecurringEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("TransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("TransactionId");
+
+                    b.HasIndex("RecurringEntryId", "Year", "Month")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Year", "Month");
+
+                    b.ToTable("RecurringOccurrences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringOccurrences_Month", "\"Month\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_RecurringOccurrences_Posted", "(\"Status\" = 'Pending' AND \"TransactionId\" IS NULL)\r\nOR (\"Status\" = 'Posted' AND \"TransactionId\" IS NOT NULL AND \"AccountId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdParty", b =>
                 {
                     b.Property<Guid>("Id")
@@ -189,6 +315,9 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DefaultReceivingAccountId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -208,10 +337,97 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DefaultReceivingAccountId");
+
                     b.HasIndex("UserId", "NameKey")
                         .IsUnique();
 
                     b.ToTable("ThirdParties", (string)null);
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdPartyReceivable", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AmountDue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("AmountReceived")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("ThirdPartyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThirdPartyId");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ThirdPartyReceivables", (string)null);
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdPartyReceivablePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IncomeTransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReceivableId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("IncomeTransactionId");
+
+                    b.HasIndex("ReceivableId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ThirdPartyReceivablePayments", (string)null);
                 });
 
             modelBuilder.Entity("MeuFinanceiro.Domain.Entities.Transaction", b =>
@@ -385,8 +601,112 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.RecurringEntry", b =>
+                {
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.RecurringEntry", null)
+                        .WithMany()
+                        .HasForeignKey("RecurringEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdParty", b =>
                 {
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultReceivingAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdPartyReceivable", b =>
+                {
+                    b.HasOne("MeuFinanceiro.Domain.Entities.ThirdParty", null)
+                        .WithMany()
+                        .HasForeignKey("ThirdPartyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdPartyReceivablePayment", b =>
+                {
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("IncomeTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MeuFinanceiro.Domain.Entities.ThirdPartyReceivable", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("ReceivableId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("MeuFinanceiro.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -436,6 +756,11 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PrincipalUserId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("MeuFinanceiro.Domain.Entities.ThirdPartyReceivable", b =>
+                {
+                    b.Navigation("Payments");
                 });
 #pragma warning restore 612, 618
         }

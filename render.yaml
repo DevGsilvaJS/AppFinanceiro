@@ -28,6 +28,12 @@ services:
         value: "60"
       - key: Auth__SigningKey
         sync: false
+      - key: Cors__AllowedOrigins__0
+        value: http://localhost:8081
+      - key: Cors__AllowedOrigins__1
+        value: http://127.0.0.1:8081
+      - key: Cors__AllowedOrigins__2
+        value: http://localhost:19006
       - key: ConnectionStrings__DefaultConnection
         fromDatabase:
           name: meufinanceiro-db
