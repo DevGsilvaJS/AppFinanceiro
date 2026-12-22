@@ -44,4 +44,34 @@ public sealed class CategoriesController(CategoryService categories) : Controlle
         var category = await categories.CreateAsync(request, cancellationToken);
         return Created($"/api/categories/{category.Id}", category);
     }
+
+    /// <summary>
+    /// Atualiza ou inativa uma categoria.
+    /// </summary>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CategoryResponse>> Update(
+        Guid id,
+        UpdateCategoryRequest request,
+        CancellationToken cancellationToken)
+    {
+        var category = await categories.UpdateAsync(id, request, cancellationToken);
+        return Ok(category);
+    }
+
+    /// <summary>
+    /// Exclui uma categoria sem movimentações vinculadas.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await categories.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }

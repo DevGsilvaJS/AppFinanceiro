@@ -4,6 +4,14 @@ namespace MeuFinanceiro.Application.Features.CreditCards;
 
 public sealed record CreateCreditCardRequest(
     string Name,
+    string Color,
+    decimal Limit,
+    int ClosingDay,
+    int DueDay);
+
+public sealed record UpdateCreditCardRequest(
+    string Name,
+    string Color,
     decimal Limit,
     int ClosingDay,
     int DueDay);
@@ -14,6 +22,7 @@ public sealed record CreditCardResponse(
     Guid Id,
     Guid UserId,
     string Name,
+    string Color,
     decimal Limit,
     int ClosingDay,
     int DueDay,
@@ -27,6 +36,7 @@ internal static class CreditCardMappings
             card.Id,
             card.UserId,
             card.Name,
+            card.Color,
             card.Limit,
             card.ClosingDay,
             card.DueDay,

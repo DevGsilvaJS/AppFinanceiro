@@ -52,6 +52,35 @@ public sealed class CreateAccountRequestValidator : AbstractValidator<CreateAcco
     }
 }
 
+public sealed class UpdateAccountRequestValidator : AbstractValidator<UpdateAccountRequest>
+{
+    public UpdateAccountRequestValidator()
+    {
+        RuleFor(request => request.Name)
+            .NotEmpty()
+            .WithMessage("Nome é obrigatório.")
+            .MaximumLength(Account.NameMaxLength)
+            .WithMessage($"Nome deve ter no máximo {Account.NameMaxLength} caracteres.");
+
+        When(request => request.InitialBalance is not null, () =>
+        {
+            RuleFor(request => request.InitialBalance!.Value)
+                .PrecisionScale(Money.Precision, Money.Scale, ignoreTrailingZeros: true)
+                .WithMessage("Saldo inicial deve ser um valor monetário com até 2 casas decimais.");
+        });
+
+        RuleFor(request => request.Agency)
+            .MaximumLength(Account.AgencyMaxLength)
+            .When(request => !string.IsNullOrWhiteSpace(request.Agency))
+            .WithMessage($"Agência deve ter no máximo {Account.AgencyMaxLength} caracteres.");
+
+        RuleFor(request => request.AccountNumber)
+            .MaximumLength(Account.AccountNumberMaxLength)
+            .When(request => !string.IsNullOrWhiteSpace(request.AccountNumber))
+            .WithMessage($"Conta deve ter no máximo {Account.AccountNumberMaxLength} caracteres.");
+    }
+}
+
 public sealed class ListAccountsQueryValidator : AbstractValidator<ListAccountsQuery>
 {
     public ListAccountsQueryValidator()

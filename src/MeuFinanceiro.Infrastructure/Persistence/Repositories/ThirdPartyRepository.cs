@@ -71,6 +71,11 @@ internal sealed class ThirdPartyRepository(MeuFinanceiroDbContext context) : ITh
             .ToListAsync(cancellationToken);
     }
 
+    public Task<bool> AnyByDefaultAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken) =>
+        context.ThirdParties.AnyAsync(
+            party => party.UserId == userId && party.DefaultReceivingAccountId == accountId,
+            cancellationToken);
+
     public Task SaveAsync(CancellationToken cancellationToken) =>
         DbSave.SaveAsync(context, cancellationToken, "Já existe um terceiro com esse nome.");
 

@@ -131,6 +131,16 @@ internal sealed class RecurringEntryRepository(MeuFinanceiroDbContext context) :
                 && occurrence.Status == RecurringOccurrenceStatus.Pending)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> AnyByCategoryAsync(Guid categoryId, Guid userId, CancellationToken cancellationToken) =>
+        context.RecurringEntries.AnyAsync(
+            entry => entry.CategoryId == categoryId && entry.UserId == userId,
+            cancellationToken);
+
+    public Task<bool> AnyByAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken) =>
+        context.RecurringEntries.AnyAsync(
+            entry => entry.AccountId == accountId && entry.UserId == userId,
+            cancellationToken);
+
     public Task SaveAsync(CancellationToken cancellationToken) =>
         DbSave.SaveAsync(context, cancellationToken);
 

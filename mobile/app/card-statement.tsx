@@ -3,7 +3,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getCreditCardStatement } from '../src/api/finance';
-import type { CreditCardStatementLine, ThirdPartyReceivableStatus } from '../src/api/types';
+import type {
+  CreditCardStatementLine,
+  CreditCardStatementReceivable,
+  ThirdPartyReceivableStatus,
+} from '../src/api/types';
 import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
@@ -122,13 +126,7 @@ export default function CardStatementScreen() {
               return (
                 <View key={line.transactionId} style={styles.lineCard}>
                   <LineHeader line={line} />
-                  {receivable ? (
-                    <Text style={styles.status}>
-                      {statusLabel(receivable.status)} · recebido {formatMoney(receivable.amountReceived)} de{' '}
-                      {formatMoney(receivable.amountDue)}
-                      {receivable.remaining > 0 ? ` · falta ${formatMoney(receivable.remaining)}` : ''}
-                    </Text>
-                  ) : null}
+                  {receivable ? <ReceivableSummary receivable={receivable} /> : null}
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => openThirdPartyDetail(line)}
@@ -178,6 +176,56 @@ function PersonalLine({ line }: { line: CreditCardStatementLine }) {
   return (
     <View style={styles.lineCard}>
       <LineHeader line={line} />
+    </View>
+  );
+}
+
+function receivableBadgeStyle(status: ThirdPartyReceivableStatus) {
+  if (status === 'Received') return styles.badgeReceived;
+  if (status === 'PartiallyReceived') return styles.badgePartial;
+  return styles.badgePending;
+}
+
+function ReceivableSummary({ receivable }: { receivable: CreditCardStatementReceivable }) {
+  return (
+    <View style={styles.receivableBlock}>
+      <View style={[styles.statusBadge, receivableBadgeStyle(receivable.status)]}>
+        <Text style={styles.statusBadgeText}>{statusLabel(receivable.status)}</Text>
+      </View>
+      <View style={styles.receivableMetrics}>
+        <ReceivableMetric label="Recebido" value={formatMoney(receivable.amountReceived)} positive />
+        <ReceivableMetric label="Valor" value={formatMoney(receivable.amountDue)} />
+        {receivable.remaining > 0 ? (
+          <ReceivableMetric label="A receber" value={formatMoney(receivable.remaining)} danger />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function ReceivableMetric({
+  label,
+  value,
+  positive,
+  danger,
+}: {
+  label: string;
+  value: string;
+  positive?: boolean;
+  danger?: boolean;
+}) {
+  return (
+    <View style={styles.receivableMetric}>
+      <Text style={styles.receivableMetricLabel}>{label}</Text>
+      <Text
+        style={[
+          styles.receivableMetricValue,
+          positive ? styles.receivableMetricPositive : null,
+          danger ? styles.receivableMetricDanger : null,
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -251,22 +299,78 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 14,
-    gap: 8,
+    padding: 16,
+    gap: 14,
   },
   lineTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  lineText: { flex: 1, gap: 2 },
-  lineTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' },
-  lineMeta: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  lineText: { flex: 1, gap: 4 },
+  lineTitle: { color: colors.ink, fontSize: 16, fontWeight: '800', lineHeight: 22 },
+  lineMeta: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   lineMetaThirdParty: { fontWeight: '800', color: colors.ink },
   lineAmount: { color: colors.expense, fontSize: 15, fontWeight: '800' },
-  status: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+  receivableBlock: {
+    gap: 12,
+    paddingTop: 2,
+  },
+  statusBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  badgePending: {
+    backgroundColor: '#F4EFE6',
+  },
+  badgePartial: {
+    backgroundColor: colors.chip,
+  },
+  badgeReceived: {
+    backgroundColor: '#E4F2EC',
+  },
+  statusBadgeText: {
+    color: colors.ink,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  receivableMetrics: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  receivableMetric: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    minWidth: 96,
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  receivableMetricLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
+  },
+  receivableMetricValue: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  receivableMetricPositive: {
+    color: colors.income,
+  },
+  receivableMetricDanger: {
+    color: colors.expense,
+  },
   detailButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 2,
-    paddingTop: 8,
+    paddingTop: 14,
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },

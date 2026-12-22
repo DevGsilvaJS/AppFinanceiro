@@ -26,6 +26,30 @@ export const transactionStatuses: { value: TransactionStatus; label: string }[] 
   { value: 'Cancelled', label: 'Cancelada' },
 ];
 
+export const cardColors = [
+  { value: '#1A1A1A', label: 'Preto' },
+  { value: '#1D4ED8', label: 'Azul' },
+  { value: '#EC7000', label: 'Laranja' },
+  { value: '#820AD1', label: 'Roxo' },
+  { value: '#146B52', label: 'Verde' },
+  { value: '#D4A017', label: 'Amarelo' },
+] as const;
+
+export function defaultCardColor() {
+  return cardColors.find((item) => item.label === 'Verde')!.value;
+}
+
+export function resolveCardColor(color: string | null | undefined) {
+  const fallback = defaultCardColor();
+  if (!color?.trim()) return fallback;
+
+  let normalized = color.trim().toUpperCase();
+  if (!normalized.startsWith('#')) normalized = `#${normalized}`;
+
+  const match = cardColors.find((item) => item.value.toUpperCase() === normalized);
+  return match?.value ?? fallback;
+}
+
 export const categoryColors = [
   { value: '#146B52', label: 'Verde' },
   { value: '#0F6E56', label: 'Verde-escuro' },

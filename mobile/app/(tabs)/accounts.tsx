@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { listAccounts, listTransactions } from '../../src/api/finance';
 import { accountBalance } from '../../src/balance';
 import { Button } from '../../src/components/Button';
+import { EditIconButton } from '../../src/components/EditIconButton';
+import { ViewDetailIconButton } from '../../src/components/ViewDetailIconButton';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
 import { countLabel, formatMoney } from '../../src/format';
@@ -37,39 +39,38 @@ export default function AccountsScreen() {
           <>
             <View style={styles.cardHeader}>
               <Text style={styles.name}>{account.name}</Text>
-              <Text style={styles.type}>{labelOf(accountTypes, account.type)}</Text>
+              {account.type === 'Checking' ? (
+                <ViewDetailIconButton
+                  accessibilityLabel={`Ver detalhamento de ${account.name}`}
+                  onPress={() =>
+                    router.push({ pathname: '/account-detail', params: { accountId: account.id } })
+                  }
+                />
+              ) : null}
+              <EditIconButton
+                accessibilityLabel={`Editar ${account.name}`}
+                onPress={() =>
+                  router.push({ pathname: '/new-account', params: { accountId: account.id } })
+                }
+              />
             </View>
+            <Text style={styles.type}>{labelOf(accountTypes, account.type)}</Text>
             <Text style={styles.balance}>
               {formatMoney(accountBalance(account, data?.transactions ?? []))}
             </Text>
-            <Text style={styles.meta}>Saldo inicial {formatMoney(account.initialBalance)}</Text>
-            {account.type === 'Checking' && account.agency && account.accountNumber ? (
+            {account.type === 'Checking' ? (
               <Text style={styles.meta}>
-                Ag. {account.agency} · Cc {account.accountNumber}
+                Ag. {account.agency?.trim() || '—'} · Cc {account.accountNumber?.trim() || '—'}
               </Text>
             ) : null}
             {!account.isActive ? <Text style={styles.inactive}>Inativa</Text> : null}
-            {account.type === 'Checking' ? <Text style={styles.action}>Ver detalhamento</Text> : null}
           </>
         );
 
-        if (account.type !== 'Checking') {
-          return (
-            <View key={account.id} style={styles.card}>
-              {content}
-            </View>
-          );
-        }
-
         return (
-          <Pressable
-            key={account.id}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/account-detail', params: { accountId: account.id } })}
-            style={styles.card}
-          >
+          <View key={account.id} style={styles.card}>
             {content}
-          </Pressable>
+          </View>
         );
       })}
     </Screen>
@@ -99,8 +100,8 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
+    alignItems: 'center',
+    gap: 8,
   },
   name: {
     flex: 1,
@@ -124,11 +125,5 @@ const styles = StyleSheet.create({
   inactive: {
     color: colors.warning,
     fontWeight: '700',
-  },
-  action: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 2,
   },
 });

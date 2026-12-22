@@ -11,6 +11,7 @@ import {
   postRecurringOccurrence,
 } from '../api/finance';
 import { Button } from '../components/Button';
+import { EditIcon } from '../components/EditIconButton';
 import { Notice } from '../components/Notice';
 import { Screen } from '../components/Screen';
 import { countLabel, formatDate, formatMoney } from '../format';
@@ -154,12 +155,12 @@ export function RecurringListScreen({ showBack = false }: Props) {
               <Text style={[styles.amount, entry.type === 'Expense' ? styles.expense : styles.income]}>
                 {formatMoney(entry.amount)}
               </Text>
+              <EditIcon size={20} />
             </View>
             <Text style={styles.meta}>
               {entry.type === 'Expense' ? 'Despesa fixa' : 'Receita fixa'} · todo dia {entry.postingDay}
               {account ? ` · ${account.name}` : ''}
             </Text>
-            <Text style={styles.action}>Editar</Text>
           </Pressable>
         );
       })}
@@ -231,11 +232,6 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.muted,
     fontSize: 14,
-  },
-  action: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
   },
   hint: {
     color: colors.muted,

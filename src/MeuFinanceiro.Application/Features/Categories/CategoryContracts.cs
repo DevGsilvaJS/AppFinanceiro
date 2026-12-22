@@ -9,6 +9,12 @@ public sealed record CreateCategoryRequest(
     string Color,
     string Icon);
 
+public sealed record UpdateCategoryRequest(
+    string Name,
+    string Color,
+    string Icon,
+    bool IsActive);
+
 public sealed record ListCategoriesQuery(int Page = 1, int PageSize = 20);
 
 public sealed record CategoryResponse(

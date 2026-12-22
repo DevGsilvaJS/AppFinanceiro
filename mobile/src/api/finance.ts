@@ -6,6 +6,9 @@ import type {
   CreateAccountInput,
   CreateCategoryInput,
   CreateCreditCardInput,
+  UpdateAccountInput,
+  UpdateCategoryInput,
+  UpdateCreditCardInput,
   CreateTransactionInput,
   CreateThirdPartyInput,
   CreditCard,
@@ -64,6 +67,17 @@ export function createAccount(input: CreateAccountInput) {
   });
 }
 
+export function updateAccount(id: string, input: UpdateAccountInput) {
+  return request<Account>(`/api/accounts/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteAccount(id: string) {
+  return request<void>(`/api/accounts/${id}`, { method: 'DELETE' });
+}
+
 export function listCreditCards() {
   return listAll<CreditCard>('/api/credit-cards');
 }
@@ -73,6 +87,17 @@ export function createCreditCard(input: CreateCreditCardInput) {
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export function updateCreditCard(id: string, input: UpdateCreditCardInput) {
+  return request<CreditCard>(`/api/credit-cards/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteCreditCard(id: string) {
+  return request<void>(`/api/credit-cards/${id}`, { method: 'DELETE' });
 }
 
 export function getCreditCardStatement(creditCardId: string, year: number, month: number) {
@@ -104,6 +129,17 @@ export function createCategory(input: CreateCategoryInput) {
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export function updateCategory(id: string, input: UpdateCategoryInput) {
+  return request<Category>(`/api/categories/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteCategory(id: string) {
+  return request<void>(`/api/categories/${id}`, { method: 'DELETE' });
 }
 
 export function listFamilyMembers() {

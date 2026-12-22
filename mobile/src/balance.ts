@@ -109,6 +109,47 @@ export function thirdPartyPurchaseCount(partyId: string, transactions: Transacti
   return purchases.size;
 }
 
+export function movementDetailLines(
+  transaction: Transaction,
+  categoryName: string,
+  accounts: Pick<Account, 'id' | 'name' | 'type' | 'agency' | 'accountNumber'>[],
+  cards: Pick<CreditCard, 'id' | 'name'>[],
+  people: Pick<ThirdParty, 'id' | 'name'>[] = [],
+) {
+  const lines = [`Categoria: ${categoryName}`];
+
+  if (transaction.type === 'Expense') {
+    if (transaction.creditCardId) {
+      lines.push(`Cartão: ${cardLabel(transaction, cards)}`);
+    } else if (transaction.accountId) {
+      const account = accounts.find((item) => item.id === transaction.accountId);
+      lines.push(`Conta: ${account?.name ?? 'Conta'}`);
+    }
+
+    if (transaction.thirdPartyId) {
+      const person = people.find((item) => item.id === transaction.thirdPartyId)?.name ?? 'Terceiro';
+      lines.push(`Terceiro: ${person}`);
+    }
+
+    return lines;
+  }
+
+  if (transaction.creditCardId) return lines;
+
+  const account = accounts.find((item) => item.id === transaction.accountId);
+  if (!account) return lines;
+
+  if (account.type === 'Checking') {
+    const agency = account.agency?.trim() || '—';
+    const accountNumber = account.accountNumber?.trim() || '—';
+    lines.push(`Descrição: ${account.name} · Ag.: ${agency} · Cc: ${accountNumber}`);
+  } else {
+    lines.push(`Descrição: ${account.name}`);
+  }
+
+  return lines;
+}
+
 export function movementOrigin(
   transaction: Transaction,
   accounts: Pick<Account, 'id' | 'name'>[],

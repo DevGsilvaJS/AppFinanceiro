@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { listCategories } from '../src/api/finance';
 import type { EntryType } from '../src/api/types';
 import { Button } from '../src/components/Button';
+import { EditIcon } from '../src/components/EditIconButton';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { countLabel } from '../src/format';
@@ -57,14 +58,20 @@ function CategoryGroup({
       <Text style={styles.groupTitle}>{title}</Text>
       {items.length === 0 && !loading ? <Notice message={`Nenhuma categoria de ${title.toLowerCase()}.`} /> : null}
       {items.map((category) => (
-        <View key={category.id} style={styles.card}>
+        <Pressable
+          key={category.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/new-category', params: { id: category.id } })}
+          style={styles.card}
+        >
           <View style={[styles.swatch, { backgroundColor: category.color }]} />
           <View style={styles.body}>
             <Text style={styles.name}>{category.name}</Text>
             <Text style={styles.meta}>{iconLabel(category.icon)}</Text>
           </View>
           {!category.isActive ? <Text style={styles.inactive}>Inativa</Text> : null}
-        </View>
+          <EditIcon size={20} />
+        </Pressable>
       ))}
     </View>
   );

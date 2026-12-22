@@ -46,6 +46,35 @@ public sealed class CreditCardsController(
     }
 
     /// <summary>
+    /// Atualiza um cartão de crédito.
+    /// </summary>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(CreditCardResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CreditCardResponse>> Update(
+        Guid id,
+        UpdateCreditCardRequest request,
+        CancellationToken cancellationToken)
+    {
+        var card = await cards.UpdateAsync(id, request, cancellationToken);
+        return Ok(card);
+    }
+
+    /// <summary>
+    /// Exclui um cartão sem despesas vinculadas.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await cards.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
     /// Demonstrativo do cartão com despesas pessoais e de terceiros.
     /// </summary>
     [HttpGet("{id:guid}/statement")]

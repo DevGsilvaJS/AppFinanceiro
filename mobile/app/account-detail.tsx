@@ -57,11 +57,7 @@ export default function AccountDetailScreen() {
         </Pressable>
         <Text style={styles.title}>{account?.name ?? 'Conta corrente'}</Text>
         <Text style={styles.subtitle}>
-          {loading && !data
-            ? 'Carregando movimentações...'
-            : account?.type === 'Checking' && account.agency && account.accountNumber
-              ? `Ag. ${account.agency} · Cc ${account.accountNumber}`
-              : 'Movimentações na conta'}
+          {loading && !data ? 'Carregando movimentações...' : 'Movimentações na conta'}
         </Text>
       </View>
 
@@ -73,9 +69,13 @@ export default function AccountDetailScreen() {
       {account ? (
         <>
           <View style={styles.summary}>
+            {account.type === 'Checking' && account.agency && account.accountNumber ? (
+              <Text style={styles.bankData}>
+                Ag. {account.agency} · Cc {account.accountNumber}
+              </Text>
+            ) : null}
             <Text style={styles.balanceLabel}>Saldo atual</Text>
             <Text style={styles.balance}>{formatMoney(accountBalance(account, data?.transactions ?? []))}</Text>
-            <Text style={styles.meta}>Saldo inicial {formatMoney(account.initialBalance)}</Text>
             <View style={styles.totals}>
               <View style={styles.totalItem}>
                 <Text style={styles.totalLabel}>Entrou</Text>
@@ -150,9 +150,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
   },
+  bankData: { color: colors.muted, fontSize: 14, fontWeight: '600' },
   balanceLabel: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   balance: { color: colors.ink, fontSize: 32, fontWeight: '800' },
-  meta: { color: colors.muted, fontSize: 14 },
   totals: { flexDirection: 'row', gap: 12, marginTop: 8 },
   totalItem: { flex: 1, gap: 4 },
   totalLabel: { color: colors.muted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },

@@ -44,6 +44,21 @@ internal sealed class TransactionRepository(MeuFinanceiroDbContext context) : IT
             transaction => transaction.ThirdPartyId == thirdPartyId && transaction.UserId == userId,
             cancellationToken);
 
+    public Task<bool> AnyByCategoryAsync(Guid categoryId, Guid userId, CancellationToken cancellationToken) =>
+        context.Transactions.AnyAsync(
+            transaction => transaction.CategoryId == categoryId && transaction.UserId == userId,
+            cancellationToken);
+
+    public Task<bool> AnyByAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken) =>
+        context.Transactions.AnyAsync(
+            transaction => transaction.AccountId == accountId && transaction.UserId == userId,
+            cancellationToken);
+
+    public Task<bool> AnyByCreditCardAsync(Guid creditCardId, Guid userId, CancellationToken cancellationToken) =>
+        context.Transactions.AnyAsync(
+            transaction => transaction.CreditCardId == creditCardId && transaction.UserId == userId,
+            cancellationToken);
+
     public Task<bool> AnyByAuthorAsync(
         Guid createdByUserId,
         Guid userId,

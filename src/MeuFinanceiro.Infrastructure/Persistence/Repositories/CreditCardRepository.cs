@@ -18,6 +18,20 @@ internal sealed class CreditCardRepository(MeuFinanceiroDbContext context) : ICr
             .AsNoTracking()
             .FirstOrDefaultAsync(card => card.Id == id && card.UserId == userId, cancellationToken);
 
+    public Task<CreditCard?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        context.CreditCards.FirstOrDefaultAsync(
+            card => card.Id == id && card.UserId == userId,
+            cancellationToken);
+
+    public Task SaveAsync(CancellationToken cancellationToken) =>
+        DbSave.SaveAsync(context, cancellationToken);
+
+    public async Task DeleteAsync(CreditCard card, CancellationToken cancellationToken)
+    {
+        context.CreditCards.Remove(card);
+        await DbSave.SaveAsync(context, cancellationToken);
+    }
+
     public async Task<PagedResult<CreditCard>> ListByUserAsync(
         Guid userId,
         int page,

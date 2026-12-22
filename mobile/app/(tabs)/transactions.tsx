@@ -8,21 +8,19 @@ import {
   listThirdParties,
   listTransactions,
 } from '../../src/api/finance';
-import { compareTransactionsByRecency, movementOrigin, signedAmount } from '../../src/balance';
-import { AuthorName } from '../../src/components/AuthorName';
+import { compareTransactionsByRecency, signedAmount } from '../../src/balance';
+import { MovementSummaryLines } from '../../src/components/MovementSummaryLines';
 import { Button } from '../../src/components/Button';
 import { MovementFilters, type MovementTypeFilter } from '../../src/components/MovementFilters';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
 import {
-  formatDate,
   formatMoney,
   isTransactionInPeriod,
   resolveTransactionPeriodRange,
   type TransactionPeriodFilter,
 } from '../../src/format';
 import { useRemote } from '../../src/hooks/useRemote';
-import { labelOf, transactionStatuses } from '../../src/labels';
 import { colors } from '../../src/theme';
 
 export default function TransactionsScreen() {
@@ -83,12 +81,6 @@ export default function TransactionsScreen() {
       ) : null}
       {transactions.map((transaction) => {
         const category = data?.categories.find((item) => item.id === transaction.categoryId);
-        const origin = movementOrigin(
-          transaction,
-          data?.accounts ?? [],
-          data?.cards ?? [],
-          data?.parties ?? [],
-        );
         const negative = transaction.type === 'Expense';
         const cancelled = transaction.status === 'Cancelled';
         return (
@@ -102,13 +94,13 @@ export default function TransactionsScreen() {
                 {formatMoney(Math.abs(signedAmount(transaction)))}
               </Text>
             </View>
-            <Text style={styles.meta}>
-              {category?.name ?? 'Categoria'} · {origin}
-            </Text>
-            <Text style={styles.meta}>
-              {formatDate(transaction.date)} · {labelOf(transactionStatuses, transaction.status)}
-            </Text>
-            <AuthorName name={transaction.createdByName} />
+            <MovementSummaryLines
+              transaction={transaction}
+              category={category}
+              accounts={data?.accounts ?? []}
+              cards={data?.cards ?? []}
+              parties={data?.parties ?? []}
+            />
             {transaction.notes ? <Text style={styles.notes}>{transaction.notes}</Text> : null}
           </View>
         );

@@ -34,7 +34,7 @@ public class ThirdPartyTests
     public void CreateOnCreditCard_assigns_the_same_person_to_every_installment()
     {
         var userId = Guid.NewGuid();
-        var card = CreditCard.Create(userId, "Nubank", 1000m, 3, 10);
+        var card = CreditCard.Create(userId, "Nubank", 1000m, 3, 10, CreditCard.DefaultColor);
         var category = Category.Create(userId, "Mercado", EntryType.Expense, "#146B52", "food");
         var party = ThirdParty.Create(userId, "Mãe");
 
@@ -57,7 +57,7 @@ public class ThirdPartyTests
     public void CreateOnCreditCard_rejects_a_person_from_another_user()
     {
         var ownerId = Guid.NewGuid();
-        var card = CreditCard.Create(ownerId, "Nubank", 1000m, 3, 10);
+        var card = CreditCard.Create(ownerId, "Nubank", 1000m, 3, 10, CreditCard.DefaultColor);
         var category = Category.Create(ownerId, "Mercado", EntryType.Expense, "#146B52", "food");
         var party = ThirdParty.Create(Guid.NewGuid(), "Mãe");
 

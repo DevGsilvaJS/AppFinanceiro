@@ -28,6 +28,8 @@ public interface IThirdPartyRepository
         IReadOnlyList<Guid> ids,
         CancellationToken cancellationToken);
 
+    Task<bool> AnyByDefaultAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
+
     Task SaveAsync(CancellationToken cancellationToken);
 
     Task DeleteAsync(ThirdParty party, CancellationToken cancellationToken);

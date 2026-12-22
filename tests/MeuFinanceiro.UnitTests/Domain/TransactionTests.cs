@@ -232,7 +232,7 @@ public class TransactionTests
     {
         var ownerId = Guid.NewGuid();
         var authorId = Guid.NewGuid();
-        var card = CreditCard.Create(ownerId, "Nubank", 1000m, 3, 10);
+        var card = CreditCard.Create(ownerId, "Nubank", 1000m, 3, 10, CreditCard.DefaultColor);
         var category = Category.Create(ownerId, "Mercado", EntryType.Expense, "#146B52", "food");
 
         var installments = Transaction.CreateOnCreditCard(

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using MeuFinanceiro.Application.Common.Models;
 using MeuFinanceiro.Application.Features.Categories;
 using MeuFinanceiro.Application.Features.CreditCards;
+using MeuFinanceiro.Domain.Entities;
 using MeuFinanceiro.Application.Features.Transactions;
 using MeuFinanceiro.Domain.Enums;
 using MeuFinanceiro.IntegrationTests.Support;
@@ -95,6 +96,27 @@ public sealed class CreditCardEndpointTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Update_credit_card_persists_name_color_and_limit()
+    {
+        var client = await fixture.RegisterClientAsync();
+        var card = await CreateCardAsync(client, 500m);
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/credit-cards/{card.Id}",
+            new UpdateCreditCardRequest("Inter", "#2563EB", 750m, 5, 12),
+            ApiJson.Options);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await response.Content.ReadFromJsonAsync<CreditCardResponse>(ApiJson.Options);
+        Assert.NotNull(updated);
+        Assert.Equal("Inter", updated.Name);
+        Assert.Equal("#2563EB", updated.Color);
+        Assert.Equal(750m, updated.Limit);
+        Assert.Equal(5, updated.ClosingDay);
+        Assert.Equal(12, updated.DueDay);
+    }
+
+    [Fact]
     public async Task Purchase_above_the_available_limit_is_rejected()
     {
         var client = await fixture.RegisterClientAsync();
@@ -125,7 +147,7 @@ public sealed class CreditCardEndpointTests(PostgresFixture fixture)
     {
         var response = await client.PostAsJsonAsync(
             "/api/credit-cards",
-            new CreateCreditCardRequest("Nubank", limit, 3, 10),
+            new CreateCreditCardRequest("Nubank", CreditCard.DefaultColor, limit, 3, 10),
             ApiJson.Options);
         response.EnsureSuccessStatusCode();
         var card = await response.Content.ReadFromJsonAsync<CreditCardResponse>(ApiJson.Options);

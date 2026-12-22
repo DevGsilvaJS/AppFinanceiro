@@ -1,6 +1,7 @@
 using MeuFinanceiro.Application.Abstractions.Persistence;
 using MeuFinanceiro.Application.Common.Models;
 using MeuFinanceiro.Domain.Entities;
+using MeuFinanceiro.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace MeuFinanceiro.Infrastructure.Persistence.Repositories;
@@ -29,6 +30,40 @@ internal sealed class CategoryRepository(MeuFinanceiroDbContext context) : ICate
         context.Categories
             .AsNoTracking()
             .FirstOrDefaultAsync(category => category.Id == id && category.UserId == userId, cancellationToken);
+
+    public Task<Category?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        context.Categories.FirstOrDefaultAsync(
+            category => category.Id == id && category.UserId == userId,
+            cancellationToken);
+
+    public Task<bool> NameTypeExistsAsync(
+        Guid userId,
+        EntryType type,
+        string name,
+        Guid? excludedId,
+        CancellationToken cancellationToken)
+    {
+        var nameKey = name.Trim().ToLowerInvariant();
+        return context.Categories.AnyAsync(
+            category =>
+                category.UserId == userId
+                && category.Type == type
+                && category.Name.ToLower() == nameKey
+                && (excludedId == null || category.Id != excludedId),
+            cancellationToken);
+    }
+
+    public Task SaveAsync(CancellationToken cancellationToken) =>
+        DbSave.SaveAsync(
+            context,
+            cancellationToken,
+            "Já existe uma categoria com esse nome e esse tipo para o usuário.");
+
+    public async Task DeleteAsync(Category category, CancellationToken cancellationToken)
+    {
+        context.Categories.Remove(category);
+        await DbSave.SaveAsync(context, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<Category>> ListAllByUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await context.Categories

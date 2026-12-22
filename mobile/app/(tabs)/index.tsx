@@ -2,50 +2,52 @@ import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import {
+  getCreditCardStatement,
   listAccounts,
   listCategories,
   listCreditCards,
   listThirdParties,
   listTransactions,
 } from '../../src/api/finance';
-import {
-  movementOrigin,
-  monthCashFlow,
-  monthIncome,
-  monthPersonalExpense,
-  recentTransactions,
-  signedAmount,
-} from '../../src/balance';
-import { AuthorName } from '../../src/components/AuthorName';
+import { monthCashFlow, monthIncome, monthPersonalExpense } from '../../src/balance';
 import { Button } from '../../src/components/Button';
+import { HomeDashboardPager } from '../../src/components/HomeDashboardPager';
 import { HomeTopMenu } from '../../src/components/HomeTopMenu';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
 import { useAuth } from '../../src/auth/AuthProvider';
-import { formatDate, formatMoney, monthKey } from '../../src/format';
+import { formatMoney, monthKey } from '../../src/format';
 import { useRemote } from '../../src/hooks/useRemote';
-import { iconLabel, labelOf, transactionStatuses } from '../../src/labels';
 import { colors } from '../../src/theme';
+
+const statementPeriod = new Date();
 
 export default function HomeScreen() {
   const { user, signOut } = useAuth();
+  const statementYear = statementPeriod.getFullYear();
+  const statementMonth = statementPeriod.getMonth() + 1;
   const load = useCallback(async () => {
-    const [accounts, categories, cards, parties, transactions] = await Promise.all([
-      listAccounts(),
-      listCategories(),
+    const [cards, transactions, categories, accounts, parties] = await Promise.all([
       listCreditCards(),
-      listThirdParties(),
       listTransactions(),
+      listCategories(),
+      listAccounts(),
+      listThirdParties(),
     ]);
-    return { accounts, categories, cards, parties, transactions };
-  }, []);
+    const summaries = await Promise.all(
+      cards.map(async (card) => ({
+        card,
+        statement: await getCreditCardStatement(card.id, statementYear, statementMonth),
+      })),
+    );
+    return { cards, transactions, categories, accounts, parties, summaries };
+  }, [statementMonth, statementYear]);
   const { data, error, refreshing, refresh } = useRemote(load);
   const currentMonth = monthKey(new Date().toISOString());
   const transactions = data?.transactions ?? [];
   const income = data ? monthIncome(transactions, currentMonth) : 0;
   const expense = data ? monthPersonalExpense(transactions, currentMonth) : 0;
   const cashFlow = data ? monthCashFlow(transactions, currentMonth) : 0;
-  const recent = recentTransactions(transactions);
   return (
     <Screen
       refreshing={refreshing}
@@ -82,42 +84,16 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Movimentos recentes</Text>
-        <Text style={styles.sectionMeta}>{data?.transactions.length ?? 0}</Text>
-      </View>
-
-      {recent.length === 0 ? (
-        <Notice message="Nenhuma movimentação ainda. Cadastre uma conta e uma categoria para começar." />
-      ) : (
-        recent.map((transaction) => {
-          const category = data?.categories.find((item) => item.id === transaction.categoryId);
-          const origin = movementOrigin(
-            transaction,
-            data?.accounts ?? [],
-            data?.cards ?? [],
-            data?.parties ?? [],
-          );
-          const negative = transaction.type === 'Expense';
-          return (
-            <View key={transaction.id} style={styles.item}>
-              <View style={[styles.dot, { backgroundColor: category?.color ?? colors.primary }]} />
-              <View style={styles.itemBody}>
-                <Text style={styles.itemTitle}>{transaction.description}</Text>
-                <Text style={styles.itemMeta}>
-                  {category ? iconLabel(category.icon) : 'Categoria'} · {origin} ·{' '}
-                  {formatDate(transaction.date)} · {labelOf(transactionStatuses, transaction.status)}
-                </Text>
-                <AuthorName name={transaction.createdByName} />
-              </View>
-              <Text style={[styles.itemAmount, negative ? styles.expense : styles.income]}>
-                {negative ? '−' : '+'}
-                {formatMoney(Math.abs(signedAmount(transaction)))}
-              </Text>
-            </View>
-          );
-        })
-      )}
+      <HomeDashboardPager
+        summaries={data?.summaries ?? []}
+        transactions={transactions}
+        categories={data?.categories ?? []}
+        accounts={data?.accounts ?? []}
+        cards={data?.cards ?? []}
+        parties={data?.parties ?? []}
+        year={statementYear}
+        month={statementMonth}
+      />
 
       <View style={styles.actions}>
         <Button label="Nova movimentação" onPress={() => router.push('/new-transaction')} />
@@ -190,52 +166,6 @@ const styles = StyleSheet.create({
   },
   expense: {
     color: colors.expense,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  sectionTitle: {
-    color: colors.ink,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  sectionMeta: {
-    color: colors.muted,
-    fontWeight: '700',
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  itemBody: {
-    flex: 1,
-    gap: 4,
-  },
-  itemTitle: {
-    color: colors.ink,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  itemMeta: {
-    color: colors.muted,
-    fontSize: 13,
-  },
-  itemAmount: {
-    fontSize: 15,
-    fontWeight: '800',
   },
   actions: {
     gap: 10,

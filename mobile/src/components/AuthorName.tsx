@@ -7,8 +7,8 @@ export function AuthorName({ name }: { name: string | null | undefined }) {
   if (!label) return null;
 
   return (
-    <View style={styles.chip} accessibilityLabel={`Lançado por ${label}`}>
-      <Text style={styles.text}>por {label}</Text>
+    <View style={styles.chip} accessibilityLabel={`Cadastrado por ${label}`}>
+      <Text style={styles.text}>Cadastrado por {label}</Text>
     </View>
   );
 }

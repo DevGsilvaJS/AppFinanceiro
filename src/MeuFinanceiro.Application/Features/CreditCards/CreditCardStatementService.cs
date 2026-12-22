@@ -83,15 +83,17 @@ public sealed class CreditCardStatementService(
         var thirdPartyTotal = thirdPartyLines.Sum(line => line.Amount);
         var thirdPartyPending = thirdPartyLines.Sum(line => line.Receivable?.Remaining ?? line.Amount);
 
-        var dueDate = StatementDueDate(query.Year, query.Month, card.DueDay);
+        var closingDay = card.ClosingDayForStatement(query.Year, query.Month);
+        var dueDay = card.DueDayForStatement(query.Year, query.Month);
+        var dueDate = StatementDueDate(query.Year, query.Month, dueDay);
 
         return new CreditCardStatementResponse(
             card.Id,
             card.Name,
             query.Year,
             query.Month,
-            card.ClosingDay,
-            card.DueDay,
+            closingDay,
+            dueDay,
             dueDate,
             personalTotal,
             thirdPartyTotal,

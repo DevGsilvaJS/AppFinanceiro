@@ -18,6 +18,20 @@ internal sealed class AccountRepository(MeuFinanceiroDbContext context) : IAccou
             .AsNoTracking()
             .FirstOrDefaultAsync(account => account.Id == id && account.UserId == userId, cancellationToken);
 
+    public Task<Account?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        context.Accounts.FirstOrDefaultAsync(
+            account => account.Id == id && account.UserId == userId,
+            cancellationToken);
+
+    public Task SaveAsync(CancellationToken cancellationToken) =>
+        DbSave.SaveAsync(context, cancellationToken);
+
+    public async Task DeleteAsync(Account account, CancellationToken cancellationToken)
+    {
+        context.Accounts.Remove(account);
+        await DbSave.SaveAsync(context, cancellationToken);
+    }
+
     public async Task<PagedResult<Account>> ListByUserAsync(
         Guid userId,
         int page,

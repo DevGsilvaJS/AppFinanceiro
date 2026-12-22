@@ -48,4 +48,11 @@ public sealed class Category
     public void Activate() => IsActive = true;
 
     public void Deactivate() => IsActive = false;
+
+    public void Update(string name, string color, string icon)
+    {
+        Name = TextRules.Required(name, "Nome", NameMaxLength);
+        Color = TextRules.Color(color);
+        Icon = TextRules.Required(icon, "Ícone", IconMaxLength);
+    }
 }

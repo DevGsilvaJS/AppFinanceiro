@@ -10,6 +10,13 @@ public sealed record CreateAccountRequest(
     string? Agency = null,
     string? AccountNumber = null);
 
+public sealed record UpdateAccountRequest(
+    string Name,
+    bool IsActive,
+    decimal? InitialBalance = null,
+    string? Agency = null,
+    string? AccountNumber = null);
+
 public sealed record ListAccountsQuery(int Page = 1, int PageSize = 20);
 
 public sealed record AccountResponse(

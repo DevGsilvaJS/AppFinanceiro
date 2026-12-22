@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { listFamilyMembers } from '../src/api/finance';
 import { useAuth } from '../src/auth/AuthProvider';
 import { Button } from '../src/components/Button';
+import { EditIcon } from '../src/components/EditIconButton';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { countLabel } from '../src/format';
@@ -56,7 +57,7 @@ export default function FamilyScreen() {
                 {labelOf(relationships, member.relationship)} · {member.email}
               </Text>
             </View>
-            <Text style={styles.action}>Editar</Text>
+            <EditIcon size={20} />
           </Pressable>
         );
       })}
@@ -125,10 +126,5 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.muted,
     fontSize: 14,
-  },
-  action: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
   },
 });

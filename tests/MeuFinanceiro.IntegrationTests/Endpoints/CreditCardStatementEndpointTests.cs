@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using MeuFinanceiro.Application.Features.Accounts;
 using MeuFinanceiro.Application.Features.Categories;
 using MeuFinanceiro.Application.Features.CreditCards;
+using MeuFinanceiro.Domain.Entities;
 using MeuFinanceiro.Application.Features.ThirdParties;
 using MeuFinanceiro.Application.Features.ThirdPartyReceivables;
 using MeuFinanceiro.Application.Features.Transactions;
@@ -89,7 +90,7 @@ public sealed class CreditCardStatementEndpointTests(PostgresFixture fixture)
     {
         var response = await client.PostAsJsonAsync(
             "/api/credit-cards",
-            new CreateCreditCardRequest("Nubank", 1000m, 3, 10),
+            new CreateCreditCardRequest("Nubank", CreditCard.DefaultColor, 1000m, 3, 10),
             ApiJson.Options);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<CreditCardResponse>(ApiJson.Options))!;

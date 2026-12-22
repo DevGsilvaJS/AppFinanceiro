@@ -14,6 +14,7 @@ type Props = {
   multiline?: boolean;
   money?: boolean;
   allowNegative?: boolean;
+  editable?: boolean;
 };
 
 export function Field({
@@ -27,6 +28,7 @@ export function Field({
   multiline = false,
   money = false,
   allowNegative = false,
+  editable = true,
 }: Props) {
   const [revealed, setRevealed] = useState(false);
   const hidden = secure && !revealed;
@@ -79,6 +81,7 @@ export function Field({
           placeholderTextColor="#8AA099"
           keyboardType={money ? 'number-pad' : keyboard}
           secureTextEntry={hidden}
+          editable={editable}
           autoCapitalize={autoCapitalize}
           autoCorrect={!hidden && keyboard !== 'email-address'}
           multiline={multiline}

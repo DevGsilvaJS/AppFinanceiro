@@ -90,4 +90,15 @@ public sealed class Account
     public void Activate() => IsActive = true;
 
     public void Deactivate() => IsActive = false;
+
+    public void Update(string name, string? agency, string? accountNumber, decimal? initialBalance = null)
+    {
+        Name = TextRules.Required(name, "Nome", NameMaxLength);
+        var bank = BankDetails(Type, agency, accountNumber);
+        Agency = bank.Agency;
+        AccountNumber = bank.AccountNumber;
+
+        if (initialBalance is decimal balance)
+            InitialBalance = Money.Ensure(balance, "Saldo inicial");
+    }
 }

@@ -9,6 +9,12 @@ public interface ICreditCardRepository
 
     Task<CreditCard?> GetByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken);
 
+    Task<CreditCard?> GetTrackedByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken);
+
+    Task SaveAsync(CancellationToken cancellationToken);
+
+    Task DeleteAsync(CreditCard card, CancellationToken cancellationToken);
+
     Task<PagedResult<CreditCard>> ListByUserAsync(
         Guid userId,
         int page,

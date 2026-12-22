@@ -13,6 +13,12 @@ public interface ITransactionRepository
 
     Task<bool> AnyByThirdPartyAsync(Guid thirdPartyId, Guid userId, CancellationToken cancellationToken);
 
+    Task<bool> AnyByCategoryAsync(Guid categoryId, Guid userId, CancellationToken cancellationToken);
+
+    Task<bool> AnyByAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
+
+    Task<bool> AnyByCreditCardAsync(Guid creditCardId, Guid userId, CancellationToken cancellationToken);
+
     Task<bool> AnyByAuthorAsync(Guid createdByUserId, Guid userId, CancellationToken cancellationToken);
 
     Task<PagedResult<Transaction>> ListByUserAsync(

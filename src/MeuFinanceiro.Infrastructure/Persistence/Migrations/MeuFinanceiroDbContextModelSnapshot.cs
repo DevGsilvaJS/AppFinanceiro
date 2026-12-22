@@ -112,6 +112,11 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
                     b.Property<int>("ClosingDay")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -129,6 +134,18 @@ namespace MeuFinanceiro.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
+
+                    b.Property<int?>("PriorClosingDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PriorDueDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ScheduleEffectiveMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ScheduleEffectiveYear")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

@@ -1,20 +1,35 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { listCreditCards, listTransactions } from '../../src/api/finance';
+import { getCreditCardStatement, listCreditCards, listTransactions } from '../../src/api/finance';
 import { cardCommitted } from '../../src/balance';
 import { Button } from '../../src/components/Button';
+import { EditIconButton } from '../../src/components/EditIconButton';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
+import { creditCardAccentColor } from '../../src/creditCardVisual';
 import { countLabel, formatMoney } from '../../src/format';
 import { useRemote } from '../../src/hooks/useRemote';
+import { resolveCardColor } from '../../src/labels';
 import { colors } from '../../src/theme';
 
+const statementPeriod = new Date();
+
 export default function CardsScreen() {
+  const statementYear = statementPeriod.getFullYear();
+  const statementMonth = statementPeriod.getMonth() + 1;
+
   const load = useCallback(async () => {
     const [cards, transactions] = await Promise.all([listCreditCards(), listTransactions()]);
-    return { cards, transactions };
-  }, []);
+    const summaries = await Promise.all(
+      cards.map(async (card) => ({
+        cardId: card.id,
+        total: (await getCreditCardStatement(card.id, statementYear, statementMonth)).statementTotal,
+      })),
+    );
+    const billByCard = new Map(summaries.map((item) => [item.cardId, item.total]));
+    return { cards, transactions, billByCard };
+  }, [statementMonth, statementYear]);
   const { data, error, loading, refreshing, refresh } = useRemote(load);
   const cards = data?.cards ?? [];
 
@@ -35,36 +50,50 @@ export default function CardsScreen() {
       {cards.map((card) => {
         const committed = cardCommitted(card, data?.transactions ?? []);
         const available = card.limit - committed;
+        const accent = creditCardAccentColor(card.name, resolveCardColor(card.color));
+        const billTotal = data?.billByCard?.get(card.id) ?? 0;
+
         return (
-          <Pressable
-            key={card.id}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/card-statement', params: { creditCardId: card.id } })}
-            style={styles.card}
-          >
-            <Text style={styles.name}>{card.name}</Text>
-            <Text style={styles.meta}>
-              Fecha dia {card.closingDay} · Vence dia {card.dueDay}
-            </Text>
-            <View style={styles.metrics}>
-              <Metric label="Limite" value={formatMoney(card.limit)} />
-              <Metric label="Comprometido" value={formatMoney(committed)} />
-              <Metric label="Disponível" value={formatMoney(available)} />
+          <View key={card.id} style={styles.card}>
+            <View style={styles.cardHead}>
+              <View style={[styles.stripe, { backgroundColor: accent }]} />
+              <Text style={styles.name} numberOfLines={1}>
+                {card.name}
+              </Text>
+              <Text style={styles.billTotal}>{formatMoney(billTotal)}</Text>
+              <EditIconButton
+                accessibilityLabel={`Editar ${card.name}`}
+                onPress={() =>
+                  router.push({ pathname: '/new-card', params: { creditCardId: card.id } })
+                }
+              />
             </View>
-            <Text style={styles.action}>Ver demonstrativo</Text>
-          </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Demonstrativo de ${card.name}`}
+              onPress={() =>
+                router.push({ pathname: '/card-statement', params: { creditCardId: card.id } })
+              }
+              style={({ pressed }) => [styles.metrics, pressed ? styles.metricsPressed : null]}
+            >
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Limite disponível</Text>
+                <Text style={styles.metricValue}>{formatMoney(available)}</Text>
+              </View>
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Comprometido</Text>
+                <Text style={styles.metricValue}>{formatMoney(committed)}</Text>
+              </View>
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Vencimento</Text>
+                <Text style={styles.metricValue}>Dia {card.dueDay}</Text>
+              </View>
+            </Pressable>
+          </View>
         );
       })}
     </Screen>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.metric}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
-    </View>
   );
 }
 
@@ -83,41 +112,57 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 16,
-    gap: 8,
+    padding: 14,
+    gap: 12,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  stripe: {
+    width: 4,
+    height: 22,
+    borderRadius: 4,
   },
   name: {
+    flex: 1,
     color: colors.ink,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
+    minWidth: 0,
   },
-  meta: {
-    color: colors.muted,
-    fontSize: 14,
+  billTotal: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '800',
+    flexShrink: 0,
   },
   metrics: {
     flexDirection: 'row',
     gap: 8,
+    borderRadius: 12,
+    paddingVertical: 4,
+  },
+  metricsPressed: {
+    opacity: 0.88,
   },
   metric: {
     flex: 1,
-    gap: 2,
+    gap: 4,
+    minWidth: 0,
   },
   metricLabel: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+    lineHeight: 14,
   },
   metricValue: {
     color: colors.ink,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  action: {
-    color: colors.primary,
     fontSize: 14,
     fontWeight: '800',
   },

@@ -55,6 +55,10 @@ public interface IRecurringEntryRepository
         Guid userId,
         CancellationToken cancellationToken);
 
+    Task<bool> AnyByCategoryAsync(Guid categoryId, Guid userId, CancellationToken cancellationToken);
+
+    Task<bool> AnyByAccountAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
+
     Task SaveAsync(CancellationToken cancellationToken);
 
     Task DeleteAsync(RecurringEntry entry, CancellationToken cancellationToken);

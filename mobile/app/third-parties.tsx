@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { listThirdParties, listTransactions } from '../src/api/finance';
 import { thirdPartyOwed, thirdPartyPurchaseCount } from '../src/balance';
 import { Button } from '../src/components/Button';
+import { EditIcon } from '../src/components/EditIconButton';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { countLabel, formatMoney } from '../src/format';
@@ -55,11 +56,11 @@ export default function ThirdPartiesScreen() {
             <View style={styles.cardTop}>
               <Text style={styles.name}>{party.name}</Text>
               <Text style={styles.amount}>{formatMoney(amount)}</Text>
+              <EditIcon size={20} />
             </View>
             <Text style={styles.meta}>
               {purchases === 1 ? '1 compra' : `${purchases} compras`} · a cobrar
             </Text>
-            <Text style={styles.action}>Editar</Text>
           </Pressable>
         );
       })}
@@ -121,10 +122,5 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.muted,
     fontSize: 14,
-  },
-  action: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
   },
 });

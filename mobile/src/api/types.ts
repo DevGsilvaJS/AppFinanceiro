@@ -37,6 +37,7 @@ export type CreditCard = {
   id: string;
   userId: string;
   name: string;
+  color?: string;
   limit: number;
   closingDay: number;
   dueDay: number;
@@ -186,8 +187,32 @@ export type CreateCategoryInput = {
   icon: string;
 };
 
+export type UpdateCategoryInput = {
+  name: string;
+  color: string;
+  icon: string;
+  isActive: boolean;
+};
+
+export type UpdateAccountInput = {
+  name: string;
+  isActive: boolean;
+  initialBalance?: number | null;
+  agency?: string | null;
+  accountNumber?: string | null;
+};
+
 export type CreateCreditCardInput = {
   name: string;
+  color: string;
+  limit: number;
+  closingDay: number;
+  dueDay: number;
+};
+
+export type UpdateCreditCardInput = {
+  name: string;
+  color: string;
   limit: number;
   closingDay: number;
   dueDay: number;

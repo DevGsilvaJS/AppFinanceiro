@@ -159,15 +159,16 @@ export default function ThirdPartyReceivableDetailScreen() {
       {line ? (
         <>
           <View style={styles.purchaseCard}>
-            <Text style={styles.purchaseTitle}>{line.description}</Text>
             {line.thirdPartyName ? (
-              <Text style={styles.partyName}>{line.thirdPartyName}</Text>
+              <Text style={styles.partyKicker}>{line.thirdPartyName}</Text>
             ) : null}
-            <View style={styles.purchaseRow}>
-              <Text style={styles.purchaseMeta}>
-                Compra em {formatDate(line.date)}
-                {installment}
-              </Text>
+            <Text style={styles.purchaseTitle}>{line.description}</Text>
+            <Text style={styles.purchaseMeta}>
+              Compra em {formatDate(line.date)}
+              {installment}
+            </Text>
+            <View style={styles.purchaseAmountRow}>
+              <Text style={styles.purchaseAmountLabel}>Valor da parcela</Text>
               <Text style={styles.purchaseAmount}>{formatMoney(line.amount)}</Text>
             </View>
           </View>
@@ -176,12 +177,16 @@ export default function ThirdPartyReceivableDetailScreen() {
             <>
               <View style={styles.summary}>
                 <SummaryRow label="Situação" value={statusLabel(receivable.status)} />
+                <View style={styles.summaryDivider} />
                 <SummaryRow label="Valor da despesa" value={formatMoney(receivable.amountDue)} />
+                <View style={styles.summaryDivider} />
                 <SummaryRow label="Total recebido" value={formatMoney(receivable.amountReceived)} highlight />
+                <View style={styles.summaryDivider} />
                 <SummaryRow
                   label="A receber"
                   value={formatMoney(receivable.remaining)}
                   danger={receivable.remaining > 0}
+                  emphasize={receivable.remaining > 0}
                 />
               </View>
 
@@ -206,38 +211,44 @@ export default function ThirdPartyReceivableDetailScreen() {
               )}
 
               {canReceive ? (
-                <View style={styles.actions}>
-                  <ChoiceGroup
-                    label="Tipo de recebimento"
-                    value={receiveMode}
-                    onChange={(value) => setReceiveMode(value as 'full' | 'partial')}
-                    options={[
-                      { value: 'full', label: 'Integral' },
-                      { value: 'partial', label: 'Parcial' },
-                    ]}
-                  />
-                  {receiveMode === 'partial' ? (
-                    <Field
-                      label="Valor recebido"
-                      value={partialAmount}
-                      onChangeText={setPartialAmount}
-                      keyboard="decimal-pad"
-                      placeholder={formatMoney(receivable.remaining)}
-                    />
-                  ) : null}
-                  {needsAccount ? (
+                <View style={styles.receiveCard}>
+                  <Text style={styles.receiveTitle}>Registrar recebimento</Text>
+                  <Text style={styles.receiveHint}>
+                    Falta {formatMoney(receivable.remaining)} desta parcela.
+                  </Text>
+                  <View style={styles.receiveFields}>
                     <ChoiceGroup
-                      label="Conta corrente"
-                      value={selectedAccount}
-                      onChange={setAccountId}
-                      options={checkingAccounts.map((account) => ({
-                        value: account.id,
-                        label: account.name,
-                      }))}
+                      label="Tipo de recebimento"
+                      value={receiveMode}
+                      onChange={(value) => setReceiveMode(value as 'full' | 'partial')}
+                      options={[
+                        { value: 'full', label: 'Integral' },
+                        { value: 'partial', label: 'Parcial' },
+                      ]}
                     />
-                  ) : (
-                    <Notice message={`Recebimento na conta padrão de ${party?.name ?? 'terceiro'}.`} />
-                  )}
+                    {receiveMode === 'partial' ? (
+                      <Field
+                        label="Valor recebido"
+                        value={partialAmount}
+                        onChangeText={setPartialAmount}
+                        keyboard="decimal-pad"
+                        placeholder={formatMoney(receivable.remaining)}
+                      />
+                    ) : null}
+                    {needsAccount ? (
+                      <ChoiceGroup
+                        label="Conta corrente"
+                        value={selectedAccount}
+                        onChange={setAccountId}
+                        options={checkingAccounts.map((account) => ({
+                          value: account.id,
+                          label: account.name,
+                        }))}
+                      />
+                    ) : (
+                      <Notice message={`Recebimento na conta padrão de ${party?.name ?? 'terceiro'}.`} />
+                    )}
+                  </View>
                   <Button
                     label={
                       acting
@@ -275,11 +286,13 @@ function SummaryRow({
   value,
   highlight,
   danger,
+  emphasize,
 }: {
   label: string;
   value: string;
   highlight?: boolean;
   danger?: boolean;
+  emphasize?: boolean;
 }) {
   return (
     <View style={styles.summaryRow}>
@@ -287,6 +300,7 @@ function SummaryRow({
       <Text
         style={[
           styles.summaryValue,
+          emphasize ? styles.summaryEmphasize : null,
           highlight ? styles.summaryHighlight : null,
           danger ? styles.summaryDanger : null,
         ]}
@@ -314,31 +328,52 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 16,
-    gap: 6,
+    padding: 18,
+    gap: 10,
   },
-  purchaseTitle: { color: colors.ink, fontSize: 18, fontWeight: '800' },
-  partyName: { color: colors.ink, fontSize: 16, fontWeight: '800' },
-  purchaseRow: {
+  partyKicker: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  purchaseTitle: { color: colors.ink, fontSize: 20, fontWeight: '800', lineHeight: 26 },
+  purchaseMeta: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  purchaseAmountRow: {
+    marginTop: 6,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginTop: 4,
+    alignItems: 'baseline',
+    gap: 16,
   },
-  purchaseMeta: { flex: 1, color: colors.muted, fontSize: 14, lineHeight: 20 },
-  purchaseAmount: { color: colors.expense, fontSize: 17, fontWeight: '800' },
+  purchaseAmountLabel: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+  purchaseAmount: { color: colors.expense, fontSize: 20, fontWeight: '800' },
   summary: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 14,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
   },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  summaryLabel: { color: colors.muted, fontSize: 14, fontWeight: '700' },
-  summaryValue: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: colors.line,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 12,
+  },
+  summaryLabel: { flex: 1, color: colors.muted, fontSize: 14, fontWeight: '700' },
+  summaryValue: { color: colors.ink, fontSize: 15, fontWeight: '800', textAlign: 'right' },
+  summaryEmphasize: { fontSize: 18 },
   summaryHighlight: { color: colors.primary },
   summaryDanger: { color: colors.expense },
   section: {
@@ -347,24 +382,46 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
-    marginTop: 4,
+    marginTop: 8,
+    marginBottom: 4,
   },
   paymentCard: {
     backgroundColor: colors.surface,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 14,
-    gap: 4,
+    padding: 16,
+    gap: 8,
   },
   paymentTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: 16,
   },
-  paymentAmount: { color: colors.income, fontSize: 16, fontWeight: '800' },
-  paymentDate: { color: colors.ink, fontSize: 14, fontWeight: '700' },
-  paymentMeta: { color: colors.muted, fontSize: 13 },
-  actions: { gap: 10, marginTop: 4 },
+  paymentAmount: { color: colors.income, fontSize: 17, fontWeight: '800' },
+  paymentDate: { color: colors.ink, fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  paymentMeta: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  receiveCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 18,
+    gap: 14,
+  },
+  receiveTitle: {
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  receiveHint: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: -4,
+  },
+  receiveFields: {
+    gap: 16,
+  },
 });

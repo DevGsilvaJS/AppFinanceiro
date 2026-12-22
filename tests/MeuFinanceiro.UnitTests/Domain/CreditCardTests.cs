@@ -11,7 +11,7 @@ public class CreditCardTests
     {
         var userId = Guid.NewGuid();
 
-        var card = CreditCard.Create(userId, "  Nubank  ", 3500m, 3, 10);
+        var card = CreditCard.Create(userId, "  Nubank  ", 3500m, 3, 10, "#820AD1");
 
         Assert.Equal(userId, card.UserId);
         Assert.Equal("Nubank", card.Name);
@@ -26,7 +26,7 @@ public class CreditCardTests
     public void Create_rejects_a_day_outside_the_calendar_safe_range()
     {
         var exception = Assert.Throws<DomainException>(() =>
-            CreditCard.Create(Guid.NewGuid(), "Nubank", 100m, 31, 10));
+            CreditCard.Create(Guid.NewGuid(), "Nubank", 100m, 31, 10, CreditCard.DefaultColor));
 
         Assert.Equal("Dia de fechamento deve estar entre 1 e 28.", exception.Message);
     }
@@ -44,7 +44,7 @@ public class CreditCardTests
     public void CreateOnCreditCard_builds_monthly_installments_without_an_account()
     {
         var userId = Guid.NewGuid();
-        var card = CreditCard.Create(userId, "Nubank", 1000m, 3, 10);
+        var card = CreditCard.Create(userId, "Nubank", 1000m, 3, 10, CreditCard.DefaultColor);
         var category = Category.Create(userId, "Mercado", EntryType.Expense, "#146B52", "food");
         var date = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc);
 
@@ -78,10 +78,22 @@ public class CreditCardTests
     [Fact]
     public void EnsureWithinLimit_rejects_a_purchase_above_the_available_limit()
     {
-        var card = CreditCard.Create(Guid.NewGuid(), "Nubank", 100m, 1, 8);
+        var card = CreditCard.Create(Guid.NewGuid(), "Nubank", 100m, 1, 8, CreditCard.DefaultColor);
 
         var exception = Assert.Throws<DomainException>(() => card.EnsureWithinLimit(80m, 20.01m));
 
         Assert.Equal("O valor ultrapassa o limite disponível do cartão.", exception.Message);
+    }
+
+    [Fact]
+    public void Update_due_day_applies_to_future_statement_months_only()
+    {
+        var card = CreditCard.Create(Guid.NewGuid(), "Nubank", 1000m, 3, 10, CreditCard.DefaultColor);
+        var changedAt = new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc);
+
+        card.Update("Nubank", CreditCard.DefaultColor, 1000m, 3, 15, changedAt);
+
+        Assert.Equal(10, card.DueDayForStatement(2026, 12));
+        Assert.Equal(15, card.DueDayForStatement(2027, 1));
     }
 }
