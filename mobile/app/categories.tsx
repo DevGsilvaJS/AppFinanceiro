@@ -1,15 +1,16 @@
 import { useCallback } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { listCategories } from '../../src/api/finance';
-import type { EntryType } from '../../src/api/types';
-import { Button } from '../../src/components/Button';
-import { Notice } from '../../src/components/Notice';
-import { Screen } from '../../src/components/Screen';
-import { countLabel } from '../../src/format';
-import { useRemote } from '../../src/hooks/useRemote';
-import { iconLabel } from '../../src/labels';
-import { colors } from '../../src/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { listCategories } from '../src/api/finance';
+import type { EntryType } from '../src/api/types';
+import { Button } from '../src/components/Button';
+import { Notice } from '../src/components/Notice';
+import { Screen } from '../src/components/Screen';
+import { countLabel } from '../src/format';
+import { useRemote } from '../src/hooks/useRemote';
+import { iconLabel } from '../src/labels';
+import { colors } from '../src/theme';
 
 export default function CategoriesScreen() {
   const load = useCallback(() => listCategories(), []);
@@ -19,6 +20,10 @@ export default function CategoriesScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
       <View style={styles.header}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.back}>
+          <Ionicons name="chevron-back" size={18} color={colors.primary} />
+          <Text style={styles.backText}>Início</Text>
+        </Pressable>
         <Text style={styles.title}>Categorias</Text>
         <Text style={styles.subtitle}>
           {loading && !data
@@ -67,7 +72,19 @@ function CategoryGroup({
 
 const styles = StyleSheet.create({
   header: {
-    gap: 4,
+    gap: 6,
+  },
+  back: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 32,
+  },
+  backText: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '800',
   },
   title: {
     color: colors.ink,

@@ -8,7 +8,14 @@ import {
   listThirdParties,
   listTransactions,
 } from '../../src/api/finance';
-import { movementOrigin, monthCashFlow, monthIncome, monthPersonalExpense, signedAmount } from '../../src/balance';
+import {
+  movementOrigin,
+  monthCashFlow,
+  monthIncome,
+  monthPersonalExpense,
+  recentTransactions,
+  signedAmount,
+} from '../../src/balance';
 import { AuthorName } from '../../src/components/AuthorName';
 import { Button } from '../../src/components/Button';
 import { HomeTopMenu } from '../../src/components/HomeTopMenu';
@@ -38,13 +45,7 @@ export default function HomeScreen() {
   const income = data ? monthIncome(transactions, currentMonth) : 0;
   const expense = data ? monthPersonalExpense(transactions, currentMonth) : 0;
   const cashFlow = data ? monthCashFlow(transactions, currentMonth) : 0;
-  const recent = [...(data?.transactions ?? [])]
-    .sort((left, right) => {
-      const byDate = right.date.localeCompare(left.date);
-      if (byDate !== 0) return byDate;
-      return right.createdAt.localeCompare(left.createdAt);
-    })
-    .slice(0, 5);
+  const recent = recentTransactions(transactions);
   return (
     <Screen
       refreshing={refreshing}
@@ -68,18 +69,15 @@ export default function HomeScreen() {
         >
           {formatMoney(cashFlow)}
         </Text>
-        <Text style={styles.balanceHint}>
-          Receitas menos suas despesas. Despesas de terceiros no cartão não entram aqui.
-        </Text>
       </View>
 
       <View style={styles.row}>
         <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Receitas do mês</Text>
+          <Text style={styles.metricLabel}>Receitas</Text>
           <Text style={[styles.metricValue, styles.income]}>{formatMoney(income)}</Text>
         </View>
         <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Suas despesas do mês</Text>
+          <Text style={styles.metricLabel}>Despesas</Text>
           <Text style={[styles.metricValue, styles.expense]}>{formatMoney(expense)}</Text>
         </View>
       </View>
@@ -161,11 +159,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 36,
     fontWeight: '800',
-  },
-  balanceHint: {
-    color: '#D7EFE6',
-    fontSize: 13,
-    lineHeight: 18,
   },
   incomeOnPrimary: {
     color: '#E8FFF4',

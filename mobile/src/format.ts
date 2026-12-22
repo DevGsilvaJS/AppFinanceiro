@@ -110,6 +110,55 @@ export function monthKey(value: string) {
   return value.slice(0, 7);
 }
 
+export type TransactionPeriodFilter = 'Day' | 'Last7' | 'Last15' | 'CurrentMonth' | 'Custom';
+
+export function transactionCalendarDay(isoDateTime: string) {
+  return isoDateTime.slice(0, 10);
+}
+
+function addUtcDays(isoDate: string, delta: number) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + delta));
+  return date.toISOString().slice(0, 10);
+}
+
+export function resolveTransactionPeriodRange(
+  period: TransactionPeriodFilter,
+  customStart?: string,
+  customEnd?: string,
+): { start: string; end: string } | null {
+  const today = parseBrazilianDate(todayInput());
+  if (!today) return null;
+
+  if (period === 'Day') return { start: today, end: today };
+  if (period === 'Last7') return { start: addUtcDays(today, -6), end: today };
+  if (period === 'Last15') return { start: addUtcDays(today, -14), end: today };
+  if (period === 'CurrentMonth') {
+    const [year, month] = today.split('-');
+    const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+    return {
+      start: `${year}-${month}-01`,
+      end: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
+    };
+  }
+  if (period === 'Custom') {
+    const start = customStart ? parseBrazilianDate(customStart) : null;
+    const end = customEnd ? parseBrazilianDate(customEnd) : null;
+    if (!start || !end || start > end) return null;
+    return { start, end };
+  }
+
+  return null;
+}
+
+export function isTransactionInPeriod(
+  transactionDate: string,
+  range: { start: string; end: string },
+) {
+  const day = transactionCalendarDay(transactionDate);
+  return day >= range.start && day <= range.end;
+}
+
 export function countLabel(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
 }

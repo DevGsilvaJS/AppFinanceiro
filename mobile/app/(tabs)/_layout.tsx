@@ -47,11 +47,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="categories"
+        name="fixos"
         options={{
-          title: 'Categorias',
+          title: 'Fixos',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pricetags-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+            <Ionicons name="repeat-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
           ),
         }}
       />

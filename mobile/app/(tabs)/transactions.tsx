@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -8,22 +8,28 @@ import {
   listThirdParties,
   listTransactions,
 } from '../../src/api/finance';
-import type { EntryType } from '../../src/api/types';
-import { movementOrigin, signedAmount } from '../../src/balance';
+import { compareTransactionsByRecency, movementOrigin, signedAmount } from '../../src/balance';
 import { AuthorName } from '../../src/components/AuthorName';
 import { Button } from '../../src/components/Button';
-import { ChoiceGroup } from '../../src/components/ChoiceGroup';
+import { MovementFilters, type MovementTypeFilter } from '../../src/components/MovementFilters';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
-import { formatDate, formatMoney } from '../../src/format';
+import {
+  formatDate,
+  formatMoney,
+  isTransactionInPeriod,
+  resolveTransactionPeriodRange,
+  type TransactionPeriodFilter,
+} from '../../src/format';
 import { useRemote } from '../../src/hooks/useRemote';
 import { labelOf, transactionStatuses } from '../../src/labels';
 import { colors } from '../../src/theme';
 
-type Filter = 'All' | EntryType;
-
 export default function TransactionsScreen() {
-  const [filter, setFilter] = useState<Filter>('All');
+  const [typeFilter, setTypeFilter] = useState<MovementTypeFilter>('All');
+  const [periodFilter, setPeriodFilter] = useState<TransactionPeriodFilter>('CurrentMonth');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
   const load = useCallback(async () => {
     const [accounts, categories, cards, parties, transactions] = await Promise.all([
       listAccounts(),
@@ -35,8 +41,17 @@ export default function TransactionsScreen() {
     return { accounts, categories, cards, parties, transactions };
   }, []);
   const { data, error, loading, refreshing, refresh } = useRemote(load);
-  const transactions =
-    data?.transactions.filter((transaction) => filter === 'All' || transaction.type === filter) ?? [];
+  const periodRange = useMemo(
+    () => resolveTransactionPeriodRange(periodFilter, customStart, customEnd),
+    [periodFilter, customStart, customEnd],
+  );
+  const transactions = [...(data?.transactions ?? [])]
+    .filter((transaction) => typeFilter === 'All' || transaction.type === typeFilter)
+    .filter((transaction) => {
+      if (!periodRange) return periodFilter !== 'Custom';
+      return isTransactionInPeriod(transaction.date, periodRange);
+    })
+    .sort(compareTransactionsByRecency);
 
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
@@ -53,15 +68,15 @@ export default function TransactionsScreen() {
         variant="secondary"
         onPress={() => router.push('/new-category')}
       />
-      <ChoiceGroup
-        label="Filtro"
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: 'All', label: 'Todas' },
-          { value: 'Income', label: 'Receitas' },
-          { value: 'Expense', label: 'Despesas' },
-        ]}
+      <MovementFilters
+        periodFilter={periodFilter}
+        onPeriodChange={setPeriodFilter}
+        customStart={customStart}
+        customEnd={customEnd}
+        onCustomStartChange={setCustomStart}
+        onCustomEndChange={setCustomEnd}
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
       />
       {transactions.length === 0 && !loading ? (
         <Notice message="Nenhuma movimentação para este filtro." />

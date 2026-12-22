@@ -1,19 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { errorMessage } from '../src/api/client';
-import {
-  getCreditCardStatement,
-  listAccounts,
-  listThirdParties,
-  receiveThirdPartyReceivable,
-  reactivateThirdPartyReceivable,
-} from '../src/api/finance';
+import { getCreditCardStatement } from '../src/api/finance';
 import type { CreditCardStatementLine, ThirdPartyReceivableStatus } from '../src/api/types';
 import { Button } from '../src/components/Button';
-import { ChoiceGroup } from '../src/components/ChoiceGroup';
-import { Field } from '../src/components/Field';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { formatDate, formatMoney, monthLabel } from '../src/format';
@@ -33,35 +24,14 @@ export default function CardStatementScreen() {
   const creditCardId = Array.isArray(params.creditCardId) ? params.creditCardId[0] : params.creditCardId;
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
-  const [receiveModeByLine, setReceiveModeByLine] = useState<Record<string, 'full' | 'partial'>>({});
-  const [partialAmountByLine, setPartialAmountByLine] = useState<Record<string, string>>({});
-  const [accountByLine, setAccountByLine] = useState<Record<string, string>>({});
-  const [actingId, setActingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!creditCardId) throw new Error('Cartão não informado.');
-    const [statement, accounts, parties] = await Promise.all([
-      getCreditCardStatement(creditCardId, year, month),
-      listAccounts(),
-      listThirdParties(),
-    ]);
-    return { statement, accounts, parties };
+    const statement = await getCreditCardStatement(creditCardId, year, month);
+    return { statement };
   }, [creditCardId, month, year]);
 
   const { data, error, loading, refreshing, refresh } = useRemote(load);
-  const checkingAccounts = useMemo(
-    () => (data?.accounts ?? []).filter((account) => account.isActive && account.type === 'Checking'),
-    [data?.accounts],
-  );
-  const partyById = useMemo(
-    () => new Map((data?.parties ?? []).map((party) => [party.id, party])),
-    [data?.parties],
-  );
-  const accountById = useMemo(
-    () => new Map((data?.accounts ?? []).map((account) => [account.id, account])),
-    [data?.accounts],
-  );
 
   function shiftMonth(delta: number) {
     const date = new Date(Date.UTC(year, month - 1 + delta, 1));
@@ -69,59 +39,17 @@ export default function CardStatementScreen() {
     setMonth(date.getUTCMonth() + 1);
   }
 
-  async function receive(line: CreditCardStatementLine) {
-    if (!line.receivable) return;
-    const mode = receiveModeByLine[line.transactionId] ?? 'full';
-    const party = line.thirdPartyId ? partyById.get(line.thirdPartyId) : null;
-    const defaultAccount = party?.defaultReceivingAccountId ?? '';
-    const needsAccountPicker = !defaultAccount;
-    const accountId = needsAccountPicker
-      ? accountByLine[line.transactionId] || checkingAccounts[0]?.id || ''
-      : defaultAccount;
-
-    if (needsAccountPicker && !accountId) {
-      setActionError('Cadastre uma conta corrente ou defina a conta padrão no terceiro.');
-      return;
-    }
-
-    let amount: number | null = null;
-    if (mode === 'partial') {
-      const raw = (partialAmountByLine[line.transactionId] ?? '').replace(',', '.').trim();
-      const parsed = Number(raw);
-      if (!raw || Number.isNaN(parsed) || parsed <= 0) {
-        setActionError('Informe o valor parcial recebido.');
-        return;
-      }
-      amount = parsed;
-    }
-
-    setActingId(line.receivable.id);
-    setActionError(null);
-    try {
-      await receiveThirdPartyReceivable(line.receivable.id, {
-        amount,
-        accountId: needsAccountPicker ? accountId : null,
-      });
-      await refresh();
-    } catch (caught) {
-      setActionError(errorMessage(caught));
-    } finally {
-      setActingId(null);
-    }
-  }
-
-  async function reactivate(line: CreditCardStatementLine) {
-    if (!line.receivable) return;
-    setActingId(line.receivable.id);
-    setActionError(null);
-    try {
-      await reactivateThirdPartyReceivable(line.receivable.id);
-      await refresh();
-    } catch (caught) {
-      setActionError(errorMessage(caught));
-    } finally {
-      setActingId(null);
-    }
+  function openThirdPartyDetail(line: CreditCardStatementLine) {
+    if (!creditCardId) return;
+    router.push({
+      pathname: '/third-party-receivable-detail',
+      params: {
+        creditCardId,
+        transactionId: line.transactionId,
+        year: String(year),
+        month: String(month),
+      },
+    });
   }
 
   const statement = data?.statement;
@@ -139,7 +67,6 @@ export default function CardStatementScreen() {
         </Text>
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
-      {actionError ? <Notice tone="error" message={actionError} /> : null}
       {!creditCardId ? <Notice tone="error" message="Cartão não informado." /> : null}
 
       {statement ? (
@@ -159,8 +86,18 @@ export default function CardStatementScreen() {
           <View style={styles.summary}>
             <SummaryItem label="Suas despesas" value={formatMoney(statement.personalTotal)} />
             <SummaryItem label="Terceiros na fatura" value={formatMoney(statement.thirdPartyTotal)} />
-            <SummaryItem label="Total da fatura" value={formatMoney(statement.statementTotal)} highlight />
+            <SummaryItem
+              label="Recebidos de terceiros"
+              value={formatMoney(
+                statement.thirdPartyLines.reduce(
+                  (sum, line) => sum + (line.receivable?.amountReceived ?? 0),
+                  0,
+                ),
+              )}
+              positive
+            />
             <SummaryItem label="A receber de terceiros" value={formatMoney(statement.thirdPartyPendingTotal)} />
+            <SummaryItem label="Total da fatura" value={formatMoney(statement.statementTotal)} highlight />
           </View>
           <Button
             label="Nova despesa neste cartão"
@@ -181,101 +118,25 @@ export default function CardStatementScreen() {
           ) : (
             statement.thirdPartyLines.map((line) => {
               const receivable = line.receivable;
-              const mode = receiveModeByLine[line.transactionId] ?? 'full';
-              const party = line.thirdPartyId ? partyById.get(line.thirdPartyId) : null;
-              const needsAccount = !party?.defaultReceivingAccountId;
-              const canReceive =
-                receivable && receivable.status !== 'Received' && receivable.remaining > 0;
-              const canReactivate =
-                receivable &&
-                (receivable.status === 'Received' || receivable.status === 'PartiallyReceived');
 
               return (
                 <View key={line.transactionId} style={styles.lineCard}>
                   <LineHeader line={line} />
                   {receivable ? (
-                    <>
-                      <Text style={styles.status}>
-                        {statusLabel(receivable.status)} · recebido {formatMoney(receivable.amountReceived)} de{' '}
-                        {formatMoney(receivable.amountDue)}
-                      </Text>
-                      {receivable.payments.map((payment) => {
-                        const account = accountById.get(payment.accountId);
-                        return (
-                          <Text key={payment.id} style={styles.payment}>
-                            Pago {formatMoney(payment.amount)} em {formatDate(payment.receivedAt)}
-                            {account ? ` · ${account.name}` : ''}
-                          </Text>
-                        );
-                      })}
-                      {canReceive ? (
-                        <View style={styles.receiveBox}>
-                          <ChoiceGroup
-                            label="Tipo de recebimento"
-                            value={mode}
-                            onChange={(value) =>
-                              setReceiveModeByLine((current) => ({
-                                ...current,
-                                [line.transactionId]: value as 'full' | 'partial',
-                              }))
-                            }
-                            options={[
-                              { value: 'full', label: 'Integral' },
-                              { value: 'partial', label: 'Parcial' },
-                            ]}
-                          />
-                          {mode === 'partial' ? (
-                            <Field
-                              label="Valor recebido"
-                              value={partialAmountByLine[line.transactionId] ?? ''}
-                              onChangeText={(text) =>
-                                setPartialAmountByLine((current) => ({
-                                  ...current,
-                                  [line.transactionId]: text,
-                                }))
-                              }
-                              keyboard="decimal-pad"
-                              placeholder={formatMoney(receivable.remaining)}
-                            />
-                          ) : null}
-                          {needsAccount ? (
-                            <ChoiceGroup
-                              label="Conta corrente"
-                              value={accountByLine[line.transactionId] || checkingAccounts[0]?.id || ''}
-                              onChange={(value) =>
-                                setAccountByLine((current) => ({ ...current, [line.transactionId]: value }))
-                              }
-                              options={checkingAccounts.map((account) => ({
-                                value: account.id,
-                                label: account.name,
-                              }))}
-                            />
-                          ) : (
-                            <Notice message={`Recebimento na conta padrão de ${party?.name ?? 'terceiro'}.`} />
-                          )}
-                          <Button
-                            label={
-                              actingId === receivable.id
-                                ? 'Registrando...'
-                                : mode === 'full'
-                                  ? `Receber ${formatMoney(receivable.remaining)}`
-                                  : 'Registrar recebimento parcial'
-                            }
-                            disabled={actingId === receivable.id}
-                            onPress={() => void receive(line)}
-                          />
-                        </View>
-                      ) : null}
-                      {canReactivate ? (
-                        <Button
-                          label={actingId === receivable.id ? 'Aguarde...' : 'Reativar recebimentos'}
-                          variant="secondary"
-                          disabled={actingId === receivable.id}
-                          onPress={() => void reactivate(line)}
-                        />
-                      ) : null}
-                    </>
+                    <Text style={styles.status}>
+                      {statusLabel(receivable.status)} · recebido {formatMoney(receivable.amountReceived)} de{' '}
+                      {formatMoney(receivable.amountDue)}
+                      {receivable.remaining > 0 ? ` · falta ${formatMoney(receivable.remaining)}` : ''}
+                    </Text>
                   ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => openThirdPartyDetail(line)}
+                    style={styles.detailButton}
+                  >
+                    <Text style={styles.detailLink}>Ver detalhamento</Text>
+                    <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                  </Pressable>
                 </View>
               );
             })
@@ -290,15 +151,25 @@ function SummaryItem({
   label,
   value,
   highlight,
+  positive,
 }: {
   label: string;
   value: string;
   highlight?: boolean;
+  positive?: boolean;
 }) {
   return (
     <View style={styles.summaryItem}>
       <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={[styles.summaryValue, highlight ? styles.summaryHighlight : null]}>{value}</Text>
+      <Text
+        style={[
+          styles.summaryValue,
+          highlight ? styles.summaryHighlight : null,
+          positive ? styles.summaryPositive : null,
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -321,7 +192,12 @@ function LineHeader({ line }: { line: CreditCardStatementLine }) {
         <Text style={styles.lineMeta}>
           {formatDate(line.date)}
           {installment}
-          {line.thirdPartyName ? ` · ${line.thirdPartyName}` : ''}
+          {line.thirdPartyName ? (
+            <>
+              {' · '}
+              <Text style={styles.lineMetaThirdParty}>{line.thirdPartyName}</Text>
+            </>
+          ) : null}
         </Text>
       </View>
       <Text style={styles.lineAmount}>{formatMoney(line.amount)}</Text>
@@ -361,6 +237,7 @@ const styles = StyleSheet.create({
   summaryLabel: { color: colors.muted, fontSize: 14, fontWeight: '700' },
   summaryValue: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   summaryHighlight: { color: colors.primary },
+  summaryPositive: { color: colors.income },
   section: {
     color: colors.muted,
     fontSize: 12,
@@ -381,8 +258,21 @@ const styles = StyleSheet.create({
   lineText: { flex: 1, gap: 2 },
   lineTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' },
   lineMeta: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  lineMetaThirdParty: { fontWeight: '800', color: colors.ink },
   lineAmount: { color: colors.expense, fontSize: 15, fontWeight: '800' },
   status: { color: colors.ink, fontSize: 13, fontWeight: '700' },
-  payment: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  receiveBox: { gap: 8, marginTop: 4 },
+  detailButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  detailLink: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
 });

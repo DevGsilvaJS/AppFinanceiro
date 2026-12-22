@@ -13,6 +13,18 @@ export function signedAmount(transaction: Transaction) {
   return transaction.type === 'Income' ? transaction.amount : -transaction.amount;
 }
 
+export function compareTransactionsByRecency(left: Transaction, right: Transaction) {
+  const byCreated = right.createdAt.localeCompare(left.createdAt);
+  if (byCreated !== 0) return byCreated;
+  const byDate = right.date.localeCompare(left.date);
+  if (byDate !== 0) return byDate;
+  return right.id.localeCompare(left.id);
+}
+
+export function recentTransactions(transactions: Transaction[], limit = 5) {
+  return [...transactions].sort(compareTransactionsByRecency).slice(0, limit);
+}
+
 export function isPersonalExpense(transaction: Transaction) {
   return transaction.type === 'Expense' && !transaction.thirdPartyId;
 }

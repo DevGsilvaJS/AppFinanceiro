@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { errorMessage } from '../src/api/client';
 import {
   createThirdParty,
@@ -13,6 +13,7 @@ import {
 } from '../src/api/finance';
 import type { EntryType, TransactionStatus } from '../src/api/types';
 import { Button } from '../src/components/Button';
+import { CategoryAutocomplete } from '../src/components/CategoryAutocomplete';
 import { ChoiceGroup } from '../src/components/ChoiceGroup';
 import { Field } from '../src/components/Field';
 import { Notice } from '../src/components/Notice';
@@ -30,8 +31,6 @@ type Recurrence = 'Once' | 'Fixed';
 export default function NewTransactionScreen() {
   const params = useLocalSearchParams<{ creditCardId?: string | string[] }>();
   const requestedCard = Array.isArray(params.creditCardId) ? params.creditCardId[0] : params.creditCardId;
-  const { width } = useWindowDimensions();
-  const wide = width >= 720;
   const load = useCallback(async () => {
     const [accounts, categories, cards, parties] = await Promise.all([
       listAccounts(),
@@ -77,9 +76,7 @@ export default function NewTransactionScreen() {
     ? accountId
     : selectableAccounts[0]?.id || '';
   const selectedCard = cards.some((card) => card.id === cardId) ? cardId : cards[0]?.id || '';
-  const selectedCategory = categories.some((category) => category.id === categoryId)
-    ? categoryId
-    : categories[0]?.id || '';
+  const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : '';
   const expense = type === 'Expense';
   const fixed = recurrence === 'Fixed';
   const onCard = expense && funding === 'Card' && !fixed;
@@ -181,7 +178,7 @@ export default function NewTransactionScreen() {
       return;
     }
     if (!selectedCategory) {
-      setError('Cadastre uma categoria do mesmo tipo antes de lançar uma movimentação.');
+      setError('Selecione uma categoria na lista.');
       return;
     }
     const isoDate = parseBrazilianDate(date);
@@ -236,7 +233,6 @@ export default function NewTransactionScreen() {
           <Text style={styles.backText}>Movimentos</Text>
         </Pressable>
         <Text style={styles.title}>Nova movimentação</Text>
-        <Text style={styles.subtitle}>Valor, classificação e data do lançamento. A data já vem com o dia de hoje.</Text>
       </View>
 
       {loadError ? <Notice tone="error" message={loadError} /> : null}
@@ -265,17 +261,15 @@ export default function NewTransactionScreen() {
             style={styles.amountInput}
           />
         </View>
-        <Text style={styles.heroHint}>
-          {forSomeone
-            ? 'Despesa de outra pessoa no seu cartão'
-            : onCard
-              ? payment === 'Installment'
+        {forSomeone || onCard ? (
+          <Text style={styles.heroHint}>
+            {forSomeone
+              ? 'Despesa de outra pessoa no seu cartão'
+              : payment === 'Installment'
                 ? 'Valor total da compra no cartão'
-                : 'Pagamento à vista no cartão'
-              : expense
-                ? 'Sai da conta escolhida'
-                : 'Entra na conta escolhida'}
-        </Text>
+                : 'Pagamento à vista no cartão'}
+          </Text>
+        ) : null}
         <View style={styles.switch}>
           {entryTypes.map((option) => {
             const selected = option.value === type;
@@ -301,30 +295,12 @@ export default function NewTransactionScreen() {
       </View>
 
       <Panel title="Lançamento">
-        <View style={[styles.pair, wide ? styles.pairWide : null]}>
-          <View style={styles.pairItem}>
-            <Field
-              label="Descrição"
-              value={description}
-              onChangeText={setDescription}
-              placeholder="Supermercado"
-            />
-          </View>
-          <View style={styles.pairItem}>
-            <Field
-              label="Data"
-              value={date}
-              onChangeText={(text) => {
-                setDate(text);
-                if (!postingDayTouched) {
-                  const day = text.trim().slice(0, 2);
-                  if (/^\d{2}$/.test(day)) setPostingDay(String(Number(day)));
-                }
-              }}
-              placeholder="DD/MM/AAAA"
-            />
-          </View>
-        </View>
+        <Field
+          label="Descrição"
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Supermercado"
+        />
         <ChoiceGroup
           label="Repetição"
           value={recurrence}
@@ -332,10 +308,7 @@ export default function NewTransactionScreen() {
             setRecurrence(value);
             if (value === 'Fixed') {
               setFunding('Account');
-              if (!postingDayTouched) {
-                const day = date.trim().slice(0, 2);
-                if (/^\d{2}$/.test(day)) setPostingDay(String(Number(day)));
-              }
+              if (!postingDayTouched) setPostingDay(String(new Date().getDate()));
             }
           }}
           options={[
@@ -365,15 +338,15 @@ export default function NewTransactionScreen() {
       </Panel>
 
       <Panel title="Classificação">
-        <ChoiceGroup
+        <CategoryAutocomplete
           label="Categoria"
           value={selectedCategory}
           onChange={setCategoryId}
           actionLabel="Cadastrar categoria"
           onAction={() => router.push({ pathname: '/new-category', params: { type } })}
-          options={categories.map((category) => ({
-            value: category.id,
-            label: category.name,
+          categories={categories.map((category) => ({
+            id: category.id,
+            name: category.name,
             color: category.color,
           }))}
         />
@@ -562,11 +535,6 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '800',
   },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 21,
-  },
   hero: {
     borderRadius: 24,
     padding: 18,
@@ -655,16 +623,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
-  },
-  pair: {
-    gap: 14,
-  },
-  pairWide: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  pairItem: {
-    flex: 1,
   },
   preview: {
     color: colors.muted,

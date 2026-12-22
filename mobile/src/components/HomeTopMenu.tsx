@@ -9,7 +9,7 @@ export function HomeTopMenu() {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
-  function navigate(path: '/family' | '/new-account' | '/recurring' | '/projection') {
+  function navigate(path: '/family' | '/new-account' | '/categories' | '/projection') {
     setOpen(false);
     if (path === '/new-account') {
       router.push({ pathname: '/new-account', params: { type: 'Checking' } });
@@ -42,8 +42,8 @@ export function HomeTopMenu() {
               <Text style={styles.itemLabel}>Contas correntes</Text>
             </Pressable>
             <View style={styles.divider} />
-            <Pressable style={styles.item} onPress={() => navigate('/recurring')}>
-              <Text style={styles.itemLabel}>Fixos do mês</Text>
+            <Pressable style={styles.item} onPress={() => navigate('/categories')}>
+              <Text style={styles.itemLabel}>Categorias</Text>
             </Pressable>
             <View style={styles.divider} />
             <Pressable style={styles.item} onPress={() => navigate('/projection')}>
