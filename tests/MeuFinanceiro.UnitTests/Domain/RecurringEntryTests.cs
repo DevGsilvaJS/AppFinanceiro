@@ -33,25 +33,24 @@ public class RecurringEntryTests
     }
 
     [Fact]
-    public void Create_rejects_an_account_on_fixed_income()
+    public void Create_stores_the_checking_account_on_fixed_income()
     {
         var userId = Guid.NewGuid();
         var account = Account.Create(userId, "Corrente", AccountType.Checking, 0m, "1234", "56789-0");
         var category = Category.Create(userId, "Salário", EntryType.Income, "#146B52", "cash");
 
-        var exception = Assert.Throws<DomainException>(() =>
-            RecurringEntry.Create(
-                account,
-                category,
-                "Salário",
-                5000m,
-                EntryType.Income,
-                5,
-                DateTime.UtcNow,
-                null,
-                userId));
+        var entry = RecurringEntry.Create(
+            account,
+            category,
+            "Salário",
+            5000m,
+            EntryType.Income,
+            5,
+            DateTime.UtcNow,
+            null,
+            userId);
 
-        Assert.Equal("Receita fixa pede a conta corrente no lançamento de cada mês.", exception.Message);
+        Assert.Equal(account.Id, entry.AccountId);
     }
 
     [Fact]
@@ -67,8 +66,9 @@ public class RecurringEntryTests
     {
         var userId = Guid.NewGuid();
         var category = Category.Create(userId, "Salário", EntryType.Income, "#146B52", "cash");
+        var account = Account.Create(userId, "Corrente", AccountType.Checking, 0m, "1234", "56789-0");
         var entry = RecurringEntry.Create(
-            null,
+            account,
             category,
             "Salário",
             5000m,

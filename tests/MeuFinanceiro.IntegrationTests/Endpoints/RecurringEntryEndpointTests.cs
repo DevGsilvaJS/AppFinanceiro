@@ -50,7 +50,7 @@ public sealed class RecurringEntryEndpointTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Fixed_income_asks_for_a_checking_account_each_month()
+    public async Task Fixed_income_stores_the_checking_account_on_the_entry()
     {
         var client = await fixture.RegisterClientAsync();
         var wallet = await CreateAccountAsync(client, AccountType.Wallet, "Carteira");
@@ -88,11 +88,11 @@ public sealed class RecurringEntryEndpointTests(PostgresFixture fixture)
         var entries = await entriesResponse.Content.ReadFromJsonAsync<PagedResult<RecurringEntryResponse>>(ApiJson.Options);
         Assert.NotNull(entries);
         var entry = Assert.Single(entries.Items);
-        Assert.Null(entry.AccountId);
+        Assert.Equal(checking.Id, entry.AccountId);
 
         var update = await client.PutAsJsonAsync(
             $"/api/recurring-entries/{entry.Id}",
-            new UpdateRecurringEntryRequest("Salário mensal", 4200m, category.Id, 1, "Ajustado"),
+            new UpdateRecurringEntryRequest("Salário mensal", 4200m, category.Id, 1, "Ajustado", checking.Id),
             ApiJson.Options);
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
 
@@ -132,18 +132,19 @@ public sealed class RecurringEntryEndpointTests(PostgresFixture fixture)
 
         var postedResponse = await client.PostAsJsonAsync(
             $"/api/recurring-entries/occurrences/{pending.Id}/post",
-            new PostRecurringOccurrenceRequest(other.Id),
+            new PostRecurringOccurrenceRequest(checking.Id),
             ApiJson.Options);
         Assert.Equal(HttpStatusCode.OK, postedResponse.StatusCode);
         var posted = await postedResponse.Content.ReadFromJsonAsync<RecurringOccurrenceResponse>(ApiJson.Options);
         Assert.NotNull(posted);
         Assert.Equal(RecurringOccurrenceStatus.Posted, posted.Status);
-        Assert.Equal(other.Id, posted.AccountId);
+        Assert.Equal(checking.Id, posted.AccountId);
 
         var transactionsResponse = await client.GetAsync("/api/transactions?pageSize=20");
         var transactions = await transactionsResponse.Content.ReadFromJsonAsync<PagedResult<TransactionResponse>>(ApiJson.Options);
         Assert.NotNull(transactions);
-        Assert.Contains(transactions.Items, item => item.Id == posted.TransactionId && item.AccountId == other.Id);
+        Assert.Contains(transactions.Items, item => item.Id == posted.TransactionId && item.AccountId == checking.Id);
+        Assert.DoesNotContain(transactions.Items, item => item.Id == posted.TransactionId && item.AccountId == other.Id);
     }
 
     private static async Task<TransactionResponse> CreateFixedAsync(

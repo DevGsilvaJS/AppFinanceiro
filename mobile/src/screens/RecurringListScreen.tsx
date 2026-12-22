@@ -11,7 +11,6 @@ import {
   postRecurringOccurrence,
 } from '../api/finance';
 import { Button } from '../components/Button';
-import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Notice } from '../components/Notice';
 import { Screen } from '../components/Screen';
 import { countLabel, formatDate, formatMoney } from '../format';
@@ -33,7 +32,6 @@ export function RecurringListScreen({ showBack = false }: Props) {
     return { entries, occurrences, accounts, categories };
   }, []);
   const { data, error, loading, refreshing, refresh } = useRemote(load);
-  const [accountByOccurrence, setAccountByOccurrence] = useState<Record<string, string>>({});
   const [postingId, setPostingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const entries = data?.entries ?? [];
@@ -46,9 +44,11 @@ export function RecurringListScreen({ showBack = false }: Props) {
   );
 
   async function confirmIncome(occurrenceId: string) {
-    const accountId = accountByOccurrence[occurrenceId] || checkingAccounts[0]?.id;
+    const occurrence = occurrences.find((item) => item.id === occurrenceId);
+    const entry = entries.find((item) => item.id === occurrence?.recurringEntryId);
+    const accountId = entry?.accountId || checkingAccounts[0]?.id;
     if (!accountId) {
-      setActionError('Cadastre uma conta corrente para lançar a receita fixa.');
+      setActionError('Cadastre uma conta corrente no recebimento fixo.');
       return;
     }
 
@@ -74,15 +74,12 @@ export function RecurringListScreen({ showBack = false }: Props) {
           </Pressable>
         ) : null}
         <Text style={styles.title}>Fixos do mês</Text>
-        <Text style={styles.subtitle}>
-          {loading && !data
-            ? 'Carregando lançamentos fixos...'
-            : `${countLabel(entries.length, 'lançamento fixo', 'lançamentos fixos')} · acompanhe, edite ou exclua`}
-        </Text>
+        {loading && !data ? (
+          <Text style={styles.subtitle}>Carregando lançamentos fixos...</Text>
+        ) : null}
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
       {actionError ? <Notice tone="error" message={actionError} /> : null}
-      <Notice message="Despesas fixas entram sozinhas no dia de lançamento. Receitas fixas pedem a conta corrente de cada mês." />
       <Button label="Nova movimentação" onPress={() => router.push('/new-transaction')} />
 
       <Text style={styles.sectionTitle}>Este mês</Text>
@@ -93,8 +90,10 @@ export function RecurringListScreen({ showBack = false }: Props) {
         const category = data?.categories.find((item) => item.id === occurrence.categoryId);
         const account = data?.accounts.find((item) => item.id === occurrence.accountId);
         const pending = occurrence.status === 'Pending';
-        const selectedAccount =
-          accountByOccurrence[occurrence.id] || checkingAccounts[0]?.id || '';
+        const template = entries.find((item) => item.id === occurrence.recurringEntryId);
+        const incomeAccount = template?.accountId
+          ? data?.accounts.find((item) => item.id === template.accountId)
+          : null;
         return (
           <View key={occurrence.id} style={styles.card}>
             <View style={styles.cardTop}>
@@ -110,28 +109,19 @@ export function RecurringListScreen({ showBack = false }: Props) {
             </Text>
             <Text style={styles.meta}>
               {pending
-                ? occurrence.type === 'Income'
-                  ? 'Aguardando a conta corrente'
-                  : 'Aguardando o dia de lançamento'
+                ? 'Aguardando o dia de lançamento'
                 : `Lançada${account ? ` em ${account.name}` : ''}`}
             </Text>
             {pending && occurrence.type === 'Income' ? (
               <>
-                {checkingAccounts.length > 0 ? (
-                  <ChoiceGroup
-                    label="Conta corrente"
-                    value={selectedAccount}
-                    onChange={(value) =>
-                      setAccountByOccurrence((current) => ({ ...current, [occurrence.id]: value }))
-                    }
-                    options={checkingAccounts.map((item) => ({ value: item.id, label: item.name }))}
-                  />
+                {incomeAccount ? (
+                  <Text style={styles.meta}>Conta cadastrada: {incomeAccount.name}</Text>
                 ) : (
-                  <Notice message="Cadastre uma conta corrente para receber esta receita." />
+                  <Notice message="Edite o fixo e escolha a conta corrente de recebimento." />
                 )}
                 <Button
                   label={postingId === occurrence.id ? 'Lançando...' : 'Lançar receita'}
-                  disabled={postingId !== null || checkingAccounts.length === 0}
+                  disabled={postingId !== null || !template?.accountId}
                   onPress={() => void confirmIncome(occurrence.id)}
                 />
               </>
@@ -167,7 +157,7 @@ export function RecurringListScreen({ showBack = false }: Props) {
             </View>
             <Text style={styles.meta}>
               {entry.type === 'Expense' ? 'Despesa fixa' : 'Receita fixa'} · todo dia {entry.postingDay}
-              {account ? ` · ${account.name}` : ' · conta corrente a cada mês'}
+              {account ? ` · ${account.name}` : ''}
             </Text>
             <Text style={styles.action}>Editar</Text>
           </Pressable>

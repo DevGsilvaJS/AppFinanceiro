@@ -12,6 +12,8 @@ export const colors = {
   dangerSurface: '#FDECEC',
   dangerInk: '#8E2F2F',
   chip: '#E7F3EE',
+  tabActive: '#1E9B74',
+  tabActiveBg: '#C4EDE0',
 };
 
 export const space = {

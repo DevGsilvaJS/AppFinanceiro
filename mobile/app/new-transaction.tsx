@@ -328,11 +328,11 @@ export default function NewTransactionScreen() {
               placeholder="5"
               keyboard="number-pad"
             />
-            <Text style={styles.preview}>
-              {expense
-                ? 'Todo mês esta despesa entra sozinha na conta escolhida, no dia informado.'
-                : 'Todo mês esta receita aparece e pede a conta corrente em que o valor entrou.'}
-            </Text>
+            {expense ? (
+              <Text style={styles.preview}>
+                Todo mês esta despesa entra sozinha na conta escolhida, no dia informado.
+              </Text>
+            ) : null}
           </>
         ) : null}
       </Panel>

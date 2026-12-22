@@ -118,22 +118,19 @@ public sealed class RecurringEntry
 
     private static Guid? ResolveAccount(Account? account, Guid userId, EntryType type)
     {
-        if (type == EntryType.Income)
-        {
-            if (account is not null)
-                throw new DomainException("Receita fixa pede a conta corrente no lançamento de cada mês.");
-
-            return null;
-        }
-
         if (account is null)
-            throw new DomainException("Despesa fixa exige uma conta.");
+            throw new DomainException(type == EntryType.Income
+                ? "Receita fixa exige uma conta corrente."
+                : "Despesa fixa exige uma conta.");
 
         if (account.UserId != userId)
             throw new DomainException("Conta e categoria devem pertencer ao mesmo usuário.");
 
         if (!account.IsActive)
             throw new DomainException("A conta informada está inativa.");
+
+        if (type == EntryType.Income && account.Type != AccountType.Checking)
+            throw new DomainException("Receita fixa deve entrar em uma conta corrente.");
 
         return account.Id;
     }

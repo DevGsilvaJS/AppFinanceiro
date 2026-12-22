@@ -11,6 +11,7 @@ import {
   updateRecurringEntry,
 } from '../src/api/finance';
 import { Button } from '../src/components/Button';
+import { CategoryAutocomplete } from '../src/components/CategoryAutocomplete';
 import { ChoiceGroup } from '../src/components/ChoiceGroup';
 import { Field } from '../src/components/Field';
 import { Notice } from '../src/components/Notice';
@@ -46,15 +47,17 @@ export default function RecurringEntryScreen() {
   const entry = data?.entry;
   const expense = entry?.type === 'Expense';
   const accounts = (data?.accounts ?? []).filter((account) => account.isActive);
+  const checkingAccounts = accounts.filter((account) => account.type === 'Checking');
   const categories = (data?.categories ?? []).filter(
     (category) => category.isActive && category.type === entry?.type,
   );
   const selectedAccount = accounts.some((account) => account.id === accountId)
     ? accountId
     : accounts[0]?.id || '';
-  const selectedCategory = categories.some((category) => category.id === categoryId)
-    ? categoryId
-    : categories[0]?.id || '';
+  const selectedChecking = checkingAccounts.some((account) => account.id === accountId)
+    ? accountId
+    : checkingAccounts[0]?.id || '';
+  const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : '';
 
   useEffect(() => {
     if (!entry || ready) return;
@@ -81,11 +84,15 @@ export default function RecurringEntryScreen() {
       return;
     }
     if (!selectedCategory) {
-      setError('Cadastre uma categoria do mesmo tipo antes de salvar.');
+      setError('Selecione uma categoria na lista.');
       return;
     }
     if (expense && !selectedAccount) {
       setError('Despesa fixa exige uma conta.');
+      return;
+    }
+    if (!expense && !selectedChecking) {
+      setError('Receita fixa exige uma conta corrente.');
       return;
     }
     if (!Number.isInteger(day) || day < 1 || day > 31) {
@@ -102,7 +109,7 @@ export default function RecurringEntryScreen() {
         categoryId: selectedCategory,
         postingDay: day,
         notes: notes.trim() ? notes.trim() : null,
-        accountId: expense ? selectedAccount : null,
+        accountId: expense ? selectedAccount : selectedChecking,
       });
       router.back();
     } catch (caught) {
@@ -135,11 +142,11 @@ export default function RecurringEntryScreen() {
           <Text style={styles.backText}>Fixos do mês</Text>
         </Pressable>
         <Text style={styles.title}>Editar fixo</Text>
-        <Text style={styles.subtitle}>
-          {expense
-            ? 'A alteração vale para os próximos meses. O que já foi lançado permanece.'
-            : 'A receita continua pedindo a conta corrente em cada mês.'}
-        </Text>
+        {expense ? (
+          <Text style={styles.subtitle}>
+            A alteração vale para os próximos meses. O que já foi lançado permanece.
+          </Text>
+        ) : null}
       </View>
       {loadError ? <Notice tone="error" message={loadError} /> : null}
       {error ? <Notice tone="error" message={error} /> : null}
@@ -156,26 +163,29 @@ export default function RecurringEntryScreen() {
             placeholder="5"
             keyboard="number-pad"
           />
-          <ChoiceGroup
+          <CategoryAutocomplete
             label="Categoria"
             value={selectedCategory}
             onChange={setCategoryId}
-            options={categories.map((category) => ({
-              value: category.id,
-              label: category.name,
+            actionLabel="Cadastrar categoria"
+            onAction={() =>
+              router.push({ pathname: '/new-category', params: { type: entry.type } })
+            }
+            categories={categories.map((category) => ({
+              id: category.id,
+              name: category.name,
               color: category.color,
             }))}
           />
-          {expense ? (
-            <ChoiceGroup
-              label="Conta"
-              value={selectedAccount}
-              onChange={setAccountId}
-              options={accounts.map((account) => ({ value: account.id, label: account.name }))}
-            />
-          ) : (
-            <Notice message="Na hora de lançar, escolha a conta corrente em Fixos do mês." />
-          )}
+          <ChoiceGroup
+            label={expense ? 'Conta' : 'Conta corrente'}
+            value={expense ? selectedAccount : selectedChecking}
+            onChange={setAccountId}
+            options={(expense ? accounts : checkingAccounts).map((account) => ({
+              value: account.id,
+              label: account.name,
+            }))}
+          />
           <Field
             label="Observações"
             value={notes}

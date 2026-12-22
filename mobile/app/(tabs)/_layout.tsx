@@ -1,21 +1,31 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { Text } from 'react-native';
 import { colors } from '../../src/theme';
+
+const tabIconColor = (focused: boolean) => (focused ? colors.tabActive : colors.muted);
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.tabActive,
         tabBarInactiveTintColor: colors.muted,
+        tabBarLabel: ({ focused, children }) => (
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '700',
+              color: focused ? colors.ink : colors.muted,
+            }}
+          >
+            {children}
+          </Text>
+        ),
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.line,
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
         },
       }}
     >
@@ -23,8 +33,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Início',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} color={tabIconColor(focused)} size={size} />
           ),
         }}
       />
@@ -32,8 +42,12 @@ export default function TabsLayout() {
         name="accounts"
         options={{
           title: 'Contas',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="wallet-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons
+              name={focused ? 'wallet' : 'wallet-outline'}
+              color={tabIconColor(focused)}
+              size={size}
+            />
           ),
         }}
       />
@@ -41,8 +55,8 @@ export default function TabsLayout() {
         name="cards"
         options={{
           title: 'Cartões',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="card-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons name={focused ? 'card' : 'card-outline'} color={tabIconColor(focused)} size={size} />
           ),
         }}
       />
@@ -50,8 +64,12 @@ export default function TabsLayout() {
         name="fixos"
         options={{
           title: 'Fixos',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="repeat-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons
+              name={focused ? 'repeat' : 'repeat-outline'}
+              color={tabIconColor(focused)}
+              size={size}
+            />
           ),
         }}
       />
@@ -59,8 +77,12 @@ export default function TabsLayout() {
         name="transactions"
         options={{
           title: 'Movimentos',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="swap-horizontal-outline" color={typeof color === 'string' ? color : colors.muted} size={size} />
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons
+              name={focused ? 'swap-horizontal' : 'swap-horizontal-outline'}
+              color={tabIconColor(focused)}
+              size={size}
+            />
           ),
         }}
       />

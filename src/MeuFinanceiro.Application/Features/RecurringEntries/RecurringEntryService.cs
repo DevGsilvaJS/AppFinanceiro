@@ -38,9 +38,8 @@ public sealed class RecurringEntryService(
         if (transaction.Type == EntryType.Income)
             EnsureCheckingAccount(account);
 
-        var templateAccount = transaction.Type == EntryType.Expense ? account : null;
         var entry = RecurringEntry.Create(
-            templateAccount,
+            account,
             category,
             transaction.Description,
             transaction.Amount,
@@ -98,19 +97,16 @@ public sealed class RecurringEntryService(
         var category = await categories.GetByIdAsync(request.CategoryId, userId, cancellationToken)
             ?? throw new NotFoundException("Categoria não encontrada.");
 
-        Account? account = null;
-        if (entry.Type == EntryType.Expense)
-        {
-            if (request.AccountId is not Guid accountId || accountId == Guid.Empty)
-                throw new DomainException("Despesa fixa exige uma conta.");
+        if (request.AccountId is not Guid accountId || accountId == Guid.Empty)
+            throw new DomainException(entry.Type == EntryType.Income
+                ? "Receita fixa exige uma conta corrente."
+                : "Despesa fixa exige uma conta.");
 
-            account = await accounts.GetByIdAsync(accountId, userId, cancellationToken)
-                ?? throw new NotFoundException("Conta não encontrada.");
-        }
-        else if (request.AccountId is Guid incomeAccount && incomeAccount != Guid.Empty)
-        {
-            throw new DomainException("Receita fixa pede a conta corrente no lançamento de cada mês.");
-        }
+        var account = await accounts.GetByIdAsync(accountId, userId, cancellationToken)
+            ?? throw new NotFoundException("Conta não encontrada.");
+
+        if (entry.Type == EntryType.Income)
+            EnsureCheckingAccount(account);
 
         entry.Update(account, category, request.Description, request.Amount, request.PostingDay, request.Notes);
 
@@ -184,7 +180,10 @@ public sealed class RecurringEntryService(
         if (entry.Type != EntryType.Income)
             throw new DomainException("Despesa fixa entra sozinha na conta cadastrada.");
 
-        var account = await accounts.GetByIdAsync(request.AccountId, userId, cancellationToken)
+        if (entry.AccountId is not Guid storedAccountId)
+            throw new DomainException("Receita fixa sem conta corrente cadastrada.");
+
+        var account = await accounts.GetByIdAsync(storedAccountId, userId, cancellationToken)
             ?? throw new NotFoundException("Conta não encontrada.");
         EnsureCheckingAccount(account);
 
@@ -220,6 +219,7 @@ public sealed class RecurringEntryService(
                 if (await entries.OccurrenceExistsAsync(entry.Id, year, month, cancellationToken))
                 {
                     await TryAutoPostExpenseAsync(entry, year, month, today, cancellationToken);
+                    await TryAutoPostIncomeAsync(entry, year, month, today, cancellationToken);
                     continue;
                 }
 
@@ -233,8 +233,52 @@ public sealed class RecurringEntryService(
                 }
 
                 await TryAutoPostExpenseAsync(entry, year, month, today, cancellationToken);
+                await TryAutoPostIncomeAsync(entry, year, month, today, cancellationToken);
             }
         }
+    }
+
+    private async Task TryAutoPostIncomeAsync(
+        RecurringEntry entry,
+        int year,
+        int month,
+        DateTime today,
+        CancellationToken cancellationToken)
+    {
+        if (entry.Type != EntryType.Income || entry.AccountId is not Guid accountId)
+            return;
+
+        var due = entry.DueDate(year, month);
+        if (due.Date > today.Date)
+            return;
+
+        var occurrences = await entries.ListOccurrencesAsync(entry.UserId, year, month, cancellationToken);
+        var current = occurrences.FirstOrDefault(item => item.RecurringEntryId == entry.Id);
+        if (current is null || current.Status == RecurringOccurrenceStatus.Posted)
+            return;
+
+        var tracked = await entries.GetTrackedOccurrenceAsync(current.Id, entry.UserId, cancellationToken);
+        if (tracked is null || tracked.Status == RecurringOccurrenceStatus.Posted)
+            return;
+
+        var account = await accounts.GetByIdAsync(accountId, entry.UserId, cancellationToken);
+        var category = await categories.GetByIdAsync(entry.CategoryId, entry.UserId, cancellationToken);
+        if (account is null || !account.IsActive || account.Type != AccountType.Checking || category is null || !category.IsActive)
+            return;
+
+        var transaction = Transaction.Create(
+            account,
+            category,
+            entry.Description,
+            entry.Amount,
+            entry.Type,
+            tracked.DueDate,
+            TransactionStatus.Completed,
+            entry.Notes,
+            entry.CreatedByUserId);
+
+        tracked.MarkPosted(transaction.Id, account.Id);
+        await entries.PostOccurrenceAsync(tracked, transaction, cancellationToken);
     }
 
     private async Task TryAutoPostExpenseAsync(
