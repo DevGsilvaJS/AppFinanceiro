@@ -234,7 +234,7 @@ export default function CardStatementScreen() {
                                   [line.transactionId]: text,
                                 }))
                               }
-                              keyboardType="decimal-pad"
+                              keyboard="decimal-pad"
                               placeholder={formatMoney(receivable.remaining)}
                             />
                           ) : null}

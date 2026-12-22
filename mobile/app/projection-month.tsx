@@ -44,7 +44,7 @@ export default function ProjectionMonthScreen() {
           <Text style={styles.backText}>Projeção</Text>
         </Pressable>
         <Text style={styles.title}>{valid ? monthLabel(month, year) : 'Detalhe'}</Text>
-        <Text style={styles.subtitle}>Compromissos e lançamentos previstos neste mês</Text>
+        <Text style={styles.subtitle}>Receitas fixas menos suas despesas neste mês</Text>
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
       {!valid ? <Notice tone="error" message="Mês inválido." /> : null}
@@ -53,15 +53,15 @@ export default function ProjectionMonthScreen() {
       {projection ? (
         <>
           <View style={styles.summary}>
-            <SummaryRow label="Projeção (fixos + parcelas − receitas fixas)" value={projection.projectionNet} highlight />
+            <SummaryRow label="Saldo previsto (receitas fixas − despesas)" value={projection.projectionNet} highlight signed />
+            <SummaryRow label="Receitas fixas (ex.: salário)" value={projection.fixedIncome} income />
             <SummaryRow
-              label="Total despesas (fixos + lançado no mês)"
+              label="Suas despesas (fixos + lançado)"
               value={projection.expenseTotal}
             />
             <SummaryRow label="Despesas fixas" value={projection.fixedExpense} />
-            <SummaryRow label="Parcelas no mês" value={projection.installmentExpense} />
-            <SummaryRow label="Despesas lançadas" value={projection.launchedExpense} />
-            <SummaryRow label="Receitas fixas" value={projection.fixedIncome} income />
+            <SummaryRow label="Despesas lançadas no mês" value={projection.launchedExpense} />
+            <SummaryRow label="Parcelas no cartão (parte do lançado)" value={projection.installmentExpense} />
           </View>
 
           <Section title="Despesas fixas">
@@ -136,12 +136,31 @@ function SummaryRow({
   value,
   highlight,
   income: incomeRow,
+  signed,
 }: {
   label: string;
   value: number;
   highlight?: boolean;
   income?: boolean;
+  signed?: boolean;
 }) {
+  const amountText = signed
+    ? formatMoney(value)
+    : incomeRow
+      ? `+${formatMoney(value)}`
+      : formatMoney(value);
+  const toneStyle = highlight
+    ? value < 0
+      ? styles.expense
+      : value > 0
+        ? styles.income
+        : null
+    : incomeRow
+      ? styles.income
+      : !highlight
+        ? styles.expense
+        : null;
+
   return (
     <View style={styles.summaryRow}>
       <Text style={styles.summaryLabel}>{label}</Text>
@@ -149,10 +168,10 @@ function SummaryRow({
         style={[
           styles.summaryValue,
           highlight ? styles.summaryHighlight : null,
-          income ? styles.income : value > 0 && !income ? styles.expense : null,
+          toneStyle,
         ]}
       >
-        {income ? `+${formatMoney(value)}` : formatMoney(value)}
+        {amountText}
       </Text>
     </View>
   );

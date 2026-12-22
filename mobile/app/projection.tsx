@@ -33,11 +33,11 @@ export default function ProjectionScreen() {
         <Text style={styles.subtitle}>
           {loading && !data
             ? 'Carregando compromissos...'
-            : 'Mês a mês: fixos + parcelas em aberto − receitas fixas'}
+            : 'Mês a mês: receitas fixas − suas despesas (fixas + lançadas)'}
         </Text>
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
-      <Notice message="O total de despesas soma fixos cadastrados com o que já foi lançado no mês (conta e cartão, sem terceiros)." />
+      <Notice message="Saldo = receitas fixas (ex.: salário) menos despesas fixas e tudo que você lançou no mês, sem despesas de terceiros no cartão." />
 
       {months.length === 0 && !loading ? <Notice message="Nenhum dado para projetar ainda." /> : null}
       {months.map((month) => (
@@ -58,15 +58,16 @@ export default function ProjectionScreen() {
           </View>
           <View style={styles.metrics}>
             <Metric
-              label="Projeção"
+              label="Saldo previsto"
               value={formatMoney(month.projectionNet)}
               tone={month.projectionNet < 0 ? 'expense' : month.projectionNet > 0 ? 'income' : 'neutral'}
             />
-            <Metric label="Total despesas" value={formatMoney(month.expenseTotal)} tone="neutral" />
+            <Metric label="Suas despesas" value={formatMoney(month.expenseTotal)} tone="neutral" />
           </View>
           <Text style={styles.cardMeta}>
-            Fixos {formatMoney(month.fixedExpense)} · Parcelas {formatMoney(month.installmentExpense)} · Lançado{' '}
-            {formatMoney(month.launchedExpense)} · Receitas fixas −{formatMoney(month.fixedIncome)}
+            Receitas fixas {formatMoney(month.fixedIncome)} · Fixos {formatMoney(month.fixedExpense)} · Lançado{' '}
+            {formatMoney(month.launchedExpense)}
+            {month.installmentExpense > 0 ? ` · Parcelas ${formatMoney(month.installmentExpense)}` : ''}
           </Text>
         </Pressable>
       ))}

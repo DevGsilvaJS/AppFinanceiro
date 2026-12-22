@@ -113,8 +113,10 @@ export function buildProjectionMonth(
   const fixedIncome = fixedIncomeLines.reduce((sum, line) => sum + line.amount, 0);
   const installmentExpense = installmentLines.reduce((sum, line) => sum + line.amount, 0);
   const launchedExpense = launchedExpenseLines.reduce((sum, line) => sum + line.amount, 0);
+  // Todas as despesas suas no mês: fixos cadastrados + lançamentos pessoais (conta/cartão, sem terceiros).
   const expenseTotal = fixedExpense + launchedExpense;
-  const projectionNet = fixedExpense + installmentExpense - fixedIncome;
+  // Saldo previsto: salário/receitas fixas menos despesas (pode ficar negativo).
+  const projectionNet = fixedIncome - expenseTotal;
 
   return {
     year: ref.year,
